@@ -325,6 +325,66 @@ export default function App() {
     deleteDocument('transactions', id);
   };
 
+  const handleClearTransactions = async () => {
+    if (!window.confirm('Apakah Anda yakin ingin mengosongkan seluruh data transaksi, ZISWAF, donatur, dan anggaran di database?')) return;
+    
+    try {
+      setIsLoading(true);
+      await Promise.all([
+        ...transactions.map(t => deleteDocument('transactions', t.id)),
+        ...ziswafList.map(z => deleteDocument('ziswafRecords', z.id)),
+        ...donationEvents.map(e => deleteDocument('donationEvents', e.id)),
+        ...donors.map(d => deleteDocument('donors', d.id)),
+        ...budgets.map(b => deleteDocument('budgetItems', b.id))
+      ]);
+
+      setTransactions([]);
+      setZiswafList([]);
+      setDonationEvents([]);
+      setDonors([]);
+      setBudgets([]);
+
+      localStorage.removeItem('al_bilad_transactions');
+      localStorage.removeItem('al_bilad_ziswaf');
+      localStorage.removeItem('al_bilad_donation_events');
+      localStorage.removeItem('al_bilad_donors');
+      localStorage.removeItem('al_bilad_budgets');
+
+      alert('Semua data transaksi di database berhasil dikosongkan.');
+    } catch (e) {
+      console.error('Error clearing transactions:', e);
+      alert('Terjadi kesalahan saat mengosongkan data.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResetToSeed = async () => {
+    if (!window.confirm('Muat ulang data dummy awal ke database?')) return;
+    try {
+      setIsLoading(true);
+      await Promise.all([
+        ...INITIAL_TRANSACTIONS.map(t => saveDocument('transactions', t)),
+        ...INITIAL_BUDGETS.map(b => saveDocument('budgetItems', b)),
+        ...INITIAL_DONORS.map(d => saveDocument('donors', d)),
+        ...INITIAL_ZISWAF.map(z => saveDocument('ziswafRecords', z)),
+        ...INITIAL_DONATION_EVENTS.map(e => saveDocument('donationEvents', e))
+      ]);
+      
+      setTransactions(INITIAL_TRANSACTIONS);
+      setBudgets(INITIAL_BUDGETS);
+      setDonors(INITIAL_DONORS);
+      setZiswafList(INITIAL_ZISWAF);
+      setDonationEvents(INITIAL_DONATION_EVENTS);
+      alert('Data dummy awal berhasil dimuat ulang ke database.');
+    } catch (e) {
+      console.error('Error resetting seed data:', e);
+      alert('Terjadi kesalahan saat memuat ulang data dummy.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleImportTransactions = (newTrx: Transaction[]) => {
     setTransactions([...newTrx, ...transactions]);
     newTrx.forEach(t => saveDocument('transactions', t));
@@ -557,6 +617,8 @@ export default function App() {
               setBranches(branches.filter(b => b.id !== id));
               deleteDocument('branches', id);
             }}
+            onClearTransactions={handleClearTransactions}
+            onResetToSeed={handleResetToSeed}
           />
         )}
       </main>

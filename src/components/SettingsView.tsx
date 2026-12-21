@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser, UserRole, UnitType, BankAccount, Branch } from '../types';
 import { UNITS_DATA } from '../data/seedData';
-import { Building, Users, Shield, Save, Plus, Trash2, Check, Award, Upload, GitBranch, CreditCard, Network } from 'lucide-react';
+import { Building, Users, Shield, Save, Plus, Trash2, Check, Award, Upload, GitBranch, CreditCard, Network, Database } from 'lucide-react';
 
 interface SettingsViewProps {
   settings: FoundationSettings;
@@ -21,6 +21,8 @@ interface SettingsViewProps {
   branches: Branch[];
   onSaveBranch: (branch: Branch) => void;
   onDeleteBranch: (id: string) => void;
+  onClearTransactions: () => void;
+  onResetToSeed: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -40,9 +42,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onDeleteBankAccount,
   branches,
   onSaveBranch,
-  onDeleteBranch
+  onDeleteBranch,
+  onClearTransactions,
+  onResetToSeed
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'identity' | 'officials' | 'divisions' | 'users' | 'bank-accounts' | 'branches'>('identity');
+  const [activeSubTab, setActiveSubTab] = useState<'identity' | 'officials' | 'divisions' | 'users' | 'bank-accounts' | 'branches' | 'database'>('identity');
 
   // Identity Form State
   const [formData, setFormData] = useState<FoundationSettings>(settings);
@@ -285,6 +289,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         >
           <CreditCard className="w-4 h-4" />
           <span>Nomor Rekening Bank</span>
+        </button>
+        <button
+          onClick={() => setActiveSubTab('database')}
+          className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
+            activeSubTab === 'database'
+              ? 'bg-emerald-700 text-white shadow'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+          }`}
+        >
+          <Database className="w-4 h-4" />
+          <span>Manajemen Database</span>
         </button>
       </div>
 
@@ -915,6 +930,46 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Database Management */}
+      {activeSubTab === 'database' && (
+        <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-6">
+          <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white font-serif">Manajemen Database & Data Transaksi</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Kosongkan seluruh data transaksi di database cloud atau muat ulang data dummy awal untuk pengujian</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-rose-50 dark:bg-rose-950/30 p-6 rounded-2xl border border-rose-200 dark:border-rose-900/50 flex flex-col justify-between space-y-4">
+              <div>
+                <h4 className="font-bold text-rose-900 dark:text-rose-300 text-base mb-1">Kosongkan Semua Data Transaksi</h4>
+                <p className="text-xs text-rose-700/80 dark:text-rose-400">Menghapus seluruh catatan kas masuk/keluar, ZISWAF, donatur, dan anggaran dari database cloud dan penyimpanan lokal.</p>
+              </div>
+              <button
+                onClick={onClearTransactions}
+                className="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center space-x-2 text-sm cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Kosongkan Data Transaksi</span>
+              </button>
+            </div>
+
+            <div className="bg-amber-50 dark:bg-amber-950/30 p-6 rounded-2xl border border-amber-200 dark:border-amber-900/50 flex flex-col justify-between space-y-4">
+              <div>
+                <h4 className="font-bold text-amber-900 dark:text-amber-300 text-base mb-1">Muat Ulang Data Dummy / Contoh</h4>
+                <p className="text-xs text-amber-700/80 dark:text-amber-400">Mengisi kembali database dengan data dummy awal (transaksi contoh, donatur, dan anggaran 2026).</p>
+              </div>
+              <button
+                onClick={onResetToSeed}
+                className="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center justify-center space-x-2 text-sm cursor-pointer"
+              >
+                <Database className="w-4 h-4" />
+                <span>Muat Ulang Data Dummy</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
