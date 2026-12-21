@@ -276,6 +276,7 @@ export default function App() {
         ));
       }
     }
+    saveDocument('transactions', finalTrx);
   };
 
   const handleDeleteTransaction = (id: string) => {
@@ -466,25 +467,55 @@ export default function App() {
         {activeTab === 'settings' && (
           <SettingsView
             settings={settings}
-            onSaveSettings={(s) => setSettings(s)}
+            onSaveSettings={(s) => {
+              setSettings(s);
+              saveDocument('settings', s, 'main');
+            }}
             officials={officials}
-            onSaveOfficial={(off) => setOfficials([off, ...officials])}
-            onDeleteOfficial={(id) => setOfficials(officials.filter(o => o.id !== id))}
+            onSaveOfficial={(off) => {
+              setOfficials([off, ...officials]);
+              saveDocument('officials', off);
+            }}
+            onDeleteOfficial={(id) => {
+              setOfficials(officials.filter(o => o.id !== id));
+              deleteDocument('officials', id);
+            }}
             divisions={divisions}
-            onSaveDivision={(div) => setDivisions([div, ...divisions])}
-            onDeleteDivision={(id) => setDivisions(divisions.filter(d => d.id !== id))}
+            onSaveDivision={(div) => {
+              setDivisions([div, ...divisions]);
+              saveDocument('divisions', div);
+            }}
+            onDeleteDivision={(id) => {
+              setDivisions(divisions.filter(d => d.id !== id));
+              deleteDocument('divisions', id);
+            }}
             users={users}
-            onSaveUser={(u) => setUsers([u, ...users])}
-            onDeleteUser={(id) => setUsers(users.filter(u => u.id !== id))}
+            onSaveUser={(u) => {
+              setUsers([u, ...users]);
+              saveDocument('users', u);
+            }}
+            onDeleteUser={(id) => {
+              setUsers(users.filter(u => u.id !== id));
+              deleteDocument('users', id);
+            }}
             bankAccounts={bankAccounts}
-            onSaveBankAccount={(acc) => setBankAccounts([acc, ...bankAccounts])}
+            onSaveBankAccount={(acc) => {
+              setBankAccounts([acc, ...bankAccounts]);
+              saveDocument('bankAccounts', acc);
+            }}
             onDeleteBankAccount={(id) => {
               setBankAccounts(bankAccounts.filter(a => a.id !== id));
               deleteDocument('bankAccounts', id);
             }}
             branches={branches}
-            onSaveBranch={(br) => setBranches([br, ...branches])}
-            onDeleteBranch={(id) => setBranches(branches.filter(b => b.id !== id))}
+            onSaveBranch={(br) => {
+              setBranches([br, ...branches]);
+              saveDocument('branches', br);
+            }}
+            onDeleteBranch={(id) => {
+              setBranches(branches.filter(b => b.id !== id));
+              deleteDocument('branches', id);
+            }}
           />
         )}
       </main>
