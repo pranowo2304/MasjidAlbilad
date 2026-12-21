@@ -116,3 +116,12 @@ export interface FoundationSettings {
   vision: string;
   logoUrl?: string;
 }
+
+export interface BankAccount {
+  id: string;
+  unit: UnitType;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  qrCodeUrl?: string;
+}

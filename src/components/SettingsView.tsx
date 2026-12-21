@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser, UserRole, UnitType } from '../types';
+import { FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser, UserRole, UnitType, BankAccount } from '../types';
 import { UNITS_DATA } from '../data/seedData';
-import { Building, Users, Shield, Save, Plus, Trash2, Check, Award, Upload, GitBranch } from 'lucide-react';
+import { Building, Users, Shield, Save, Plus, Trash2, Check, Award, Upload, GitBranch, CreditCard } from 'lucide-react';
 
 interface SettingsViewProps {
   settings: FoundationSettings;
@@ -15,6 +15,9 @@ interface SettingsViewProps {
   users: SystemUser[];
   onSaveUser: (user: SystemUser) => void;
   onDeleteUser: (id: string) => void;
+  bankAccounts: BankAccount[];
+  onSaveBankAccount: (account: BankAccount) => void;
+  onDeleteBankAccount: (id: string) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -28,9 +31,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onDeleteDivision,
   users,
   onSaveUser,
-  onDeleteUser
+  onDeleteUser,
+  bankAccounts,
+  onSaveBankAccount,
+  onDeleteBankAccount
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'identity' | 'officials' | 'divisions' | 'users'>('identity');
+  const [activeSubTab, setActiveSubTab] = useState<'identity' | 'officials' | 'divisions' | 'users' | 'bank-accounts'>('identity');
 
   // Identity Form State
   const [formData, setFormData] = useState<FoundationSettings>(settings);
@@ -57,6 +63,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [userRole, setUserRole] = useState<UserRole>('Super Admin');
   const [userUnit, setUserUnit] = useState<UnitType | 'all'>('all');
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+
+  // Bank Account Form State
+  const [bankName, setBankName] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [accountHolder, setAccountHolder] = useState('');
+  const [bankUnit, setBankUnit] = useState<UnitType>('masjid');
+  const [qrCodeUrl, setQrCodeUrl] = useState('');
+  const [isBankModalOpen, setIsBankModalOpen] = useState(false);
+
+  const handleBankAccountSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bankName || !accountNumber) return;
+    const newAcc: BankAccount = {
+      id: `BA-${Date.now().toString().slice(-4)}`,
+      unit: bankUnit,
+      bankName,
+      accountNumber,
+      accountHolder: accountHolder || 'Yayasan Masjid Al Bilad',
+      qrCodeUrl: qrCodeUrl || undefined
+    };
+    onSaveBankAccount(newAcc);
+    setBankName('');
+    setAccountNumber('');
+    setAccountHolder('');
+    setQrCodeUrl('');
+    setIsBankModalOpen(false);
+  };
 
   const handleSettingsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,6 +217,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         >
           <Shield className="w-4 h-4" />
           <span>Master User & Role</span>
+        </button>
+        <button
+          onClick={() => setActiveSubTab('bank-accounts')}
+          className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
+            activeSubTab === 'bank-accounts'
+              ? 'bg-emerald-700 text-white shadow'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+          }`}
+        >
+          <CreditCard className="w-4 h-4" />
+          <span>Nomor Rekening Bank</span>
         </button>
       </div>
 
@@ -696,6 +740,124 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 5: Bank Accounts / Nomor Rekening */}
+      {activeSubTab === 'bank-accounts' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white font-serif">Master Nomor Rekening Bank Masing-Masing Lembaga</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Pengelolaan nomor rekening transfer & QRIS untuk Masjid, TK, Pesantren, dan Yayasan Pusat</p>
+            </div>
+            <button
+              onClick={() => setIsBankModalOpen(true)}
+              className="bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center space-x-2 cursor-pointer text-sm"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Rekening</span>
+            </button>
+          </div>
+
+          {isBankModalOpen && (
+            <form onSubmit={handleBankAccountSubmit} className="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-emerald-100 dark:border-emerald-900 space-y-4">
+              <h4 className="font-bold text-slate-800 dark:text-white">Form Tambah Nomor Rekening Bank</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Unit Lembaga</label>
+                  <select
+                    value={bankUnit}
+                    onChange={(e) => setBankUnit(e.target.value as UnitType)}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-800 dark:text-slate-100"
+                  >
+                    {UNITS_DATA.map(u => (
+                      <option key={u.id} value={u.id}>{u.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Nama Bank</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Mis: Bank Syariah Indonesia (BSI)"
+                    value={bankName}
+                    onChange={(e) => setBankName(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Nomor Rekening</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="7123456789"
+                    value={accountNumber}
+                    onChange={(e) => setAccountNumber(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm font-mono font-bold text-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Atas Nama (Pemilik)</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Masjid Al Bilad"
+                    value={accountHolder}
+                    onChange={(e) => setAccountHolder(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-800 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end space-x-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsBankModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm shadow flex items-center space-x-2"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Simpan Rekening</span>
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {bankAccounts.map((acc) => {
+              const unitInfo = UNITS_DATA.find(u => u.id === acc.unit);
+              return (
+                <div key={acc.id} className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between relative overflow-hidden">
+                  <div className="absolute top-0 left-0 right-0 h-1.5 bg-emerald-600"></div>
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className={`text-xs px-3 py-1 rounded-full font-semibold ${unitInfo?.badgeColor}`}>
+                        {unitInfo?.name}
+                      </span>
+                      <button
+                        onClick={() => onDeleteBankAccount(acc.id)}
+                        className="text-slate-400 hover:text-rose-600 p-1"
+                        title="Hapus Rekening"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">{acc.bankName}</p>
+                      <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white tracking-wider">{acc.accountNumber}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">a.n. <strong className="text-slate-900 dark:text-white">{acc.accountHolder}</strong></p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

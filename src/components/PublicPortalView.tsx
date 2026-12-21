@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
-import { DonationEvent, Transaction, Donor, UnitType } from '../types';
+import { DonationEvent, Transaction, Donor, UnitType, BankAccount } from '../types';
 import { UNITS_DATA } from '../data/seedData';
-import { Heart, Sparkles, CheckCircle2, ShieldCheck, QrCode, ArrowRight, Globe } from 'lucide-react';
+import { Heart, Sparkles, CheckCircle2, ShieldCheck, QrCode, ArrowRight, Globe, CreditCard } from 'lucide-react';
 
 interface PublicPortalViewProps {
   donationEvents: DonationEvent[];
   onPublicDonationSubmit: (trx: Transaction, donor: Donor) => void;
   onSwitchToAdmin: () => void;
+  bankAccounts: BankAccount[];
 }
 
 export const PublicPortalView: React.FC<PublicPortalViewProps> = ({
   donationEvents,
   onPublicDonationSubmit,
-  onSwitchToAdmin
+  onSwitchToAdmin,
+  bankAccounts
 }) => {
   const [selectedEventId, setSelectedEventId] = useState<string>('general');
   const [donationType, setDonationType] = useState<'Infaq' | 'Shadaqah' | 'Wakaf' | 'Zakat'>('Infaq');
@@ -335,6 +337,33 @@ export const PublicPortalView: React.FC<PublicPortalViewProps> = ({
                     ))}
                   </div>
                 </div>
+
+                {paymentMethod === 'Transfer Bank' && (
+                  <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-4 space-y-2 animate-in fade-in duration-200">
+                    <div className="flex items-center space-x-2 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
+                      <CreditCard className="w-4 h-4" />
+                      <span>Informasi Nomor Rekening Transfer Tujuan:</span>
+                    </div>
+                    {(() => {
+                      const selectedEv = donationEvents.find(ev => ev.id === selectedEventId);
+                      const targetUnit = selectedEv ? selectedEv.unit : unit;
+                      const acc = bankAccounts.find(ba => ba.unit === targetUnit) || bankAccounts[0];
+                      if (!acc) return <p className="text-xs text-slate-500">Belum ada rekening terdaftar.</p>;
+                      return (
+                        <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs font-semibold text-slate-500">{acc.bankName}</p>
+                            <p className="text-lg font-mono font-bold text-slate-900 dark:text-white tracking-wide">{acc.accountNumber}</p>
+                            <p className="text-xs text-slate-600 dark:text-slate-300">a.n. {acc.accountHolder}</p>
+                          </div>
+                          <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-800 uppercase">
+                            {acc.unit}
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
               </div>
 
               {/* Step 4: Prayer / Doa */}

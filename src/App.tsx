@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Transaction, Budget, Donor, ZiswafRecord, DonationEvent, AppNotification, UnitType, UserRole, FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser } from './types';
-import { INITIAL_TRANSACTIONS, INITIAL_BUDGETS, INITIAL_DONORS, INITIAL_NOTIFICATIONS, INITIAL_ZISWAF, INITIAL_DONATION_EVENTS, INITIAL_FOUNDATION_SETTINGS, INITIAL_OFFICIALS, INITIAL_DIVISIONS, INITIAL_USERS } from './data/seedData';
+import { Transaction, Budget, Donor, ZiswafRecord, DonationEvent, AppNotification, UnitType, UserRole, FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser, BankAccount } from './types';
+import { INITIAL_TRANSACTIONS, INITIAL_BUDGETS, INITIAL_DONORS, INITIAL_NOTIFICATIONS, INITIAL_ZISWAF, INITIAL_DONATION_EVENTS, INITIAL_FOUNDATION_SETTINGS, INITIAL_OFFICIALS, INITIAL_DIVISIONS, INITIAL_USERS, INITIAL_BANK_ACCOUNTS } from './data/seedData';
 import { Navbar } from './components/Navbar';
 import { Dashboard } from './components/Dashboard';
 import { TransactionsView } from './components/TransactionsView';
@@ -67,6 +67,11 @@ export default function App() {
     return saved ? JSON.parse(saved) : INITIAL_USERS;
   });
 
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>(() => {
+    const saved = localStorage.getItem('al_bilad_bank_accounts');
+    return saved ? JSON.parse(saved) : INITIAL_BANK_ACCOUNTS;
+  });
+
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [selectedUnitFilter, setSelectedUnitFilter] = useState<UnitType | 'all'>('all');
   
@@ -97,6 +102,9 @@ export default function App() {
 
       const cloudBudgets = await fetchCollection<Budget>('budgetItems');
       if (cloudBudgets && cloudBudgets.length > 0) setBudgets(cloudBudgets);
+
+      const cloudBank = await fetchCollection<BankAccount>('bankAccounts');
+      if (cloudBank && cloudBank.length > 0) setBankAccounts(cloudBank);
     });
   }, []);
 
@@ -146,6 +154,11 @@ export default function App() {
   }, [users]);
 
   useEffect(() => {
+    localStorage.setItem('al_bilad_bank_accounts', JSON.stringify(bankAccounts));
+    bankAccounts.forEach(ba => saveDocument('bankAccounts', ba));
+  }, [bankAccounts]);
+
+  useEffect(() => {
     localStorage.setItem('al_bilad_dark', darkMode ? 'true' : 'false');
   }, [darkMode]);
 
@@ -187,6 +200,11 @@ export default function App() {
   const handleDeleteTransaction = (id: string) => {
     setTransactions(transactions.filter(t => t.id !== id));
     deleteDocument('transactions', id);
+  };
+
+  const handleImportTransactions = (newTrx: Transaction[]) => {
+    setTransactions([...newTrx, ...transactions]);
+    newTrx.forEach(t => saveDocument('transactions', t));
   };
 
   const handleEditTransaction = (trx: Transaction) => {
@@ -282,6 +300,7 @@ export default function App() {
             onEditTransaction={handleEditTransaction}
             onDeleteTransaction={handleDeleteTransaction}
             onSelectTransaction={(trx) => setSelectedReceiptTransaction(trx)}
+            onImportTransactions={handleImportTransactions}
           />
         )}
 
@@ -347,6 +366,7 @@ export default function App() {
               handleAddDonor(donor);
             }}
             onSwitchToAdmin={() => setActiveTab('dashboard')}
+            bankAccounts={bankAccounts}
           />
         )}
 
@@ -363,6 +383,12 @@ export default function App() {
             users={users}
             onSaveUser={(u) => setUsers([u, ...users])}
             onDeleteUser={(id) => setUsers(users.filter(u => u.id !== id))}
+            bankAccounts={bankAccounts}
+            onSaveBankAccount={(acc) => setBankAccounts([acc, ...bankAccounts])}
+            onDeleteBankAccount={(id) => {
+              setBankAccounts(bankAccounts.filter(a => a.id !== id));
+              deleteDocument('bankAccounts', id);
+            }}
           />
         )}
       </main>

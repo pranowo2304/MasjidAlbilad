@@ -13,9 +13,11 @@ import {
   ArrowDownRight,
   FileSpreadsheet,
   Calendar,
-  X
+  X,
+  Upload
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { ImportBankStatementModal } from './ImportBankStatementModal';
 
 interface TransactionsViewProps {
   transactions: Transaction[];
@@ -24,6 +26,7 @@ interface TransactionsViewProps {
   onEditTransaction: (trx: Transaction) => void;
   onDeleteTransaction: (id: string) => void;
   onSelectTransaction: (trx: Transaction) => void;
+  onImportTransactions: (newTransactions: Transaction[]) => void;
 }
 
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
@@ -32,7 +35,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   onOpenAddModal,
   onEditTransaction,
   onDeleteTransaction,
-  onSelectTransaction
+  onSelectTransaction,
+  onImportTransactions
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'in' | 'out'>('all');
@@ -40,6 +44,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   const [sortBy, setSortBy] = useState<'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc'>('date-desc');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const formatRupiah = (val: number) => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val);
@@ -102,7 +107,15 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           <h2 className="text-xl sm:text-2xl font-bold text-slate-800 font-serif">Pencatatan Transaksi Kas</h2>
           <p className="text-sm text-slate-500">Kelola dan pantau seluruh arus kas masuk & keluar unit lembaga Yayasan Al Bilad</p>
         </div>
-        <div className="flex items-center space-x-3 w-full sm:w-auto">
+        <div className="flex items-center space-x-3 w-full sm:w-auto flex-wrap gap-y-2">
+          <button
+            onClick={() => setIsImportModalOpen(true)}
+            className="flex-1 sm:flex-none bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold px-4 py-2.5 rounded-xl border border-teal-200 transition flex items-center justify-center space-x-2 cursor-pointer text-sm"
+            title="Import Rekening Koran"
+          >
+            <Upload className="w-4 h-4 text-teal-600" />
+            <span>Import Rekening Koran</span>
+          </button>
           <button
             onClick={exportToExcel}
             className="flex-1 sm:flex-none bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold px-4 py-2.5 rounded-xl border border-emerald-200 transition flex items-center justify-center space-x-2 cursor-pointer text-sm"
@@ -305,6 +318,12 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
           </table>
         </div>
       </div>
+
+      <ImportBankStatementModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onImportTransactions={onImportTransactions}
+      />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { UnitInfo, Transaction, Budget, Donor, DonationEvent, AppNotification, ZiswafRecord, FoundationOfficial, FoundationDivision, SystemUser, FoundationSettings } from '../types';
+import { UnitInfo, Transaction, Budget, Donor, DonationEvent, AppNotification, ZiswafRecord, FoundationOfficial, FoundationDivision, SystemUser, FoundationSettings, BankAccount } from '../types';
 
 export const UNITS_DATA: UnitInfo[] = [
   {
@@ -440,3 +440,11 @@ export const INITIAL_ZISWAF: ZiswafRecord[] = [
     status: 'Diterima'
   }
 ];
+
+export const INITIAL_BANK_ACCOUNTS: BankAccount[] = [
+  { id: 'BA-01', unit: 'masjid', bankName: 'Bank Syariah Indonesia (BSI)', accountNumber: '7123456789', accountHolder: 'Masjid Al Bilad' },
+  { id: 'BA-02', unit: 'tk', bankName: 'Bank Muamalat', accountNumber: '3123456789', accountHolder: 'TK Islam Al Bilad' },
+  { id: 'BA-03', unit: 'pesantren', bankName: 'Bank Syariah Indonesia (BSI)', accountNumber: '7987654321', accountHolder: 'Pesantren Islam Al Bilad' },
+  { id: 'BA-04', unit: 'yayasan', bankName: 'Bank Mandiri Syariah', accountNumber: '7001234567', accountHolder: 'Yayasan Pusat Al Bilad' }
+];
+
