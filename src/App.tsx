@@ -1,0 +1,329 @@
+import React, { useState, useEffect } from 'react';
+import { Transaction, Budget, Donor, ZiswafRecord, DonationEvent, AppNotification, UnitType, UserRole, FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser } from './types';
+import { INITIAL_TRANSACTIONS, INITIAL_BUDGETS, INITIAL_DONORS, INITIAL_NOTIFICATIONS, INITIAL_ZISWAF, INITIAL_DONATION_EVENTS, INITIAL_FOUNDATION_SETTINGS, INITIAL_OFFICIALS, INITIAL_DIVISIONS, INITIAL_USERS } from './data/seedData';
+import { Navbar } from './components/Navbar';
+import { Dashboard } from './components/Dashboard';
+import { TransactionsView } from './components/TransactionsView';
+import { UnitsView } from './components/UnitsView';
+import { BudgetView } from './components/BudgetView';
+import { ReportsView } from './components/ReportsView';
+import { DonorsView } from './components/DonorsView';
+import { ZiswafView } from './components/ZiswafView';
+import { DonationEventsView } from './components/DonationEventsView';
+import { SettingsView } from './components/SettingsView';
+import { TransactionFormView } from './components/TransactionFormView';
+import { ReceiptModal } from './components/ReceiptModal';
+
+export default function App() {
+  const [transactions, setTransactions] = useState<Transaction[]>(() => {
+    const saved = localStorage.getItem('al_bilad_transactions');
+    return saved ? JSON.parse(saved) : INITIAL_TRANSACTIONS;
+  });
+
+  const [budgets, setBudgets] = useState<Budget[]>(() => {
+    const saved = localStorage.getItem('al_bilad_budgets');
+    return saved ? JSON.parse(saved) : INITIAL_BUDGETS;
+  });
+
+  const [donors, setDonors] = useState<Donor[]>(() => {
+    const saved = localStorage.getItem('al_bilad_donors');
+    return saved ? JSON.parse(saved) : INITIAL_DONORS;
+  });
+
+  const [ziswafList, setZiswafList] = useState<ZiswafRecord[]>(() => {
+    const saved = localStorage.getItem('al_bilad_ziswaf');
+    return saved ? JSON.parse(saved) : INITIAL_ZISWAF;
+  });
+
+  const [donationEvents, setDonationEvents] = useState<DonationEvent[]>(() => {
+    const saved = localStorage.getItem('al_bilad_donation_events');
+    return saved ? JSON.parse(saved) : INITIAL_DONATION_EVENTS;
+  });
+
+  const [notifications, setNotifications] = useState<AppNotification[]>(() => {
+    const saved = localStorage.getItem('al_bilad_notifications');
+    return saved ? JSON.parse(saved) : INITIAL_NOTIFICATIONS;
+  });
+
+  const [settings, setSettings] = useState<FoundationSettings>(() => {
+    const saved = localStorage.getItem('al_bilad_settings');
+    return saved ? JSON.parse(saved) : INITIAL_FOUNDATION_SETTINGS;
+  });
+
+  const [officials, setOfficials] = useState<FoundationOfficial[]>(() => {
+    const saved = localStorage.getItem('al_bilad_officials');
+    return saved ? JSON.parse(saved) : INITIAL_OFFICIALS;
+  });
+
+  const [divisions, setDivisions] = useState<FoundationDivision[]>(() => {
+    const saved = localStorage.getItem('al_bilad_divisions');
+    return saved ? JSON.parse(saved) : INITIAL_DIVISIONS;
+  });
+
+  const [users, setUsers] = useState<SystemUser[]>(() => {
+    const saved = localStorage.getItem('al_bilad_users');
+    return saved ? JSON.parse(saved) : INITIAL_USERS;
+  });
+
+  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [selectedUnitFilter, setSelectedUnitFilter] = useState<UnitType | 'all'>('all');
+  
+  const [currentUserRole, setCurrentUserRole] = useState<UserRole>('Super Admin');
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    return localStorage.getItem('al_bilad_dark') === 'true';
+  });
+
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [selectedReceiptTransaction, setSelectedReceiptTransaction] = useState<Transaction | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_transactions', JSON.stringify(transactions));
+  }, [transactions]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_budgets', JSON.stringify(budgets));
+  }, [budgets]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_donors', JSON.stringify(donors));
+  }, [donors]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_ziswaf', JSON.stringify(ziswafList));
+  }, [ziswafList]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_donation_events', JSON.stringify(donationEvents));
+  }, [donationEvents]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_notifications', JSON.stringify(notifications));
+  }, [notifications]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_settings', JSON.stringify(settings));
+  }, [settings]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_officials', JSON.stringify(officials));
+  }, [officials]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_divisions', JSON.stringify(divisions));
+  }, [divisions]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_users', JSON.stringify(users));
+  }, [users]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_dark', darkMode ? 'true' : 'false');
+  }, [darkMode]);
+
+  // Adjust unit filter if role is specific treasurer
+  useEffect(() => {
+    if (currentUserRole === 'Bendahara Masjid') setSelectedUnitFilter('masjid');
+    else if (currentUserRole === 'Bendahara TK') setSelectedUnitFilter('tk');
+    else if (currentUserRole === 'Bendahara Pesantren') setSelectedUnitFilter('pesantren');
+  }, [currentUserRole]);
+
+  // Calculate total balance across all active transactions
+  const totalIn = transactions.filter(t => t.type === 'in').reduce((sum, t) => sum + t.amount, 0);
+  const totalOut = transactions.filter(t => t.type === 'out').reduce((sum, t) => sum + t.amount, 0);
+  const totalBalance = totalIn - totalOut;
+
+  const handleSaveTransaction = (trx: Transaction) => {
+    let enforcedUnit = trx.unit;
+    if (currentUserRole === 'Bendahara Masjid') enforcedUnit = 'masjid';
+    else if (currentUserRole === 'Bendahara TK') enforcedUnit = 'tk';
+    else if (currentUserRole === 'Bendahara Pesantren') enforcedUnit = 'pesantren';
+
+    const finalTrx = { ...trx, unit: enforcedUnit };
+
+    if (editingTransaction) {
+      setTransactions(transactions.map(t => t.id === finalTrx.id ? finalTrx : t));
+      setEditingTransaction(null);
+    } else {
+      setTransactions([finalTrx, ...transactions]);
+      if (finalTrx.eventId && finalTrx.type === 'in') {
+        setDonationEvents(donationEvents.map(ev => 
+          ev.id === finalTrx.eventId 
+            ? { ...ev, collectedAmount: ev.collectedAmount + finalTrx.amount } 
+            : ev
+        ));
+      }
+    }
+  };
+
+  const handleDeleteTransaction = (id: string) => {
+    setTransactions(transactions.filter(t => t.id !== id));
+  };
+
+  const handleEditTransaction = (trx: Transaction) => {
+    setEditingTransaction(trx);
+    setActiveTab('add-transaction');
+  };
+
+  const handleAddBudget = (bg: Budget) => {
+    setBudgets([bg, ...budgets]);
+  };
+
+  const handleDeleteBudget = (id: string) => {
+    setBudgets(budgets.filter(b => b.id !== id));
+  };
+
+  const handleAddDonor = (donor: Donor) => {
+    setDonors([donor, ...donors]);
+  };
+
+  const handleAddZiswaf = (item: ZiswafRecord) => {
+    setZiswafList([item, ...ziswafList]);
+  };
+
+  const handleDeleteZiswaf = (id: string) => {
+    setZiswafList(ziswafList.filter(z => z.id !== id));
+  };
+
+  const handleAddDonationEvent = (evt: DonationEvent) => {
+    setDonationEvents([evt, ...donationEvents]);
+  };
+
+  const handleDeleteDonationEvent = (id: string) => {
+    setDonationEvents(donationEvents.filter(e => e.id !== id));
+  };
+
+  const handleMarkNotificationRead = (id: string) => {
+    setNotifications(notifications.map(n => n.id === id ? { ...n, read: true } : n));
+  };
+
+  return (
+    <div className={`min-h-screen font-sans antialiased selection:bg-emerald-600 selection:text-white ${darkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+      {/* Navbar */}
+      <Navbar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        selectedUnitFilter={selectedUnitFilter}
+        setSelectedUnitFilter={setSelectedUnitFilter}
+        onOpenAddModal={() => {
+          setEditingTransaction(null);
+          setActiveTab('add-transaction');
+        }}
+        totalBalance={totalBalance}
+        notifications={notifications}
+        onMarkNotificationRead={handleMarkNotificationRead}
+        currentUserRole={currentUserRole}
+        setCurrentUserRole={setCurrentUserRole}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+        logoUrl={settings.logoUrl}
+        foundationName={settings.name}
+      />
+
+      {/* Main Content Container */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        {activeTab === 'dashboard' && (
+          <Dashboard
+            transactions={transactions}
+            selectedUnitFilter={selectedUnitFilter}
+            setActiveTab={setActiveTab}
+            onOpenAddModal={() => {
+              setEditingTransaction(null);
+              setActiveTab('add-transaction');
+            }}
+            onSelectTransaction={(trx) => setSelectedReceiptTransaction(trx)}
+          />
+        )}
+
+        {activeTab === 'transactions' && (
+          <TransactionsView
+            transactions={transactions}
+            selectedUnitFilter={selectedUnitFilter}
+            onOpenAddModal={() => {
+              setEditingTransaction(null);
+              setActiveTab('add-transaction');
+            }}
+            onEditTransaction={handleEditTransaction}
+            onDeleteTransaction={handleDeleteTransaction}
+            onSelectTransaction={(trx) => setSelectedReceiptTransaction(trx)}
+          />
+        )}
+
+        {activeTab === 'add-transaction' && (
+          <TransactionFormView
+            onSave={handleSaveTransaction}
+            onCancel={() => {
+              setEditingTransaction(null);
+              setActiveTab('transactions');
+            }}
+            initialData={editingTransaction}
+            donationEvents={donationEvents}
+          />
+        )}
+
+        {activeTab === 'ziswaf' && (
+          <ZiswafView
+            ziswafList={ziswafList}
+            onAddZiswaf={handleAddZiswaf}
+            onDeleteZiswaf={handleDeleteZiswaf}
+          />
+        )}
+
+        {activeTab === 'events' && (
+          <DonationEventsView
+            events={donationEvents}
+            onAddEvent={handleAddDonationEvent}
+            onDeleteEvent={handleDeleteDonationEvent}
+            transactions={transactions}
+          />
+        )}
+
+        {activeTab === 'units' && (
+          <UnitsView
+            transactions={transactions}
+            onSelectUnitFilter={(unit) => setSelectedUnitFilter(unit)}
+            setActiveTab={setActiveTab}
+          />
+        )}
+
+        {activeTab === 'budget' && (
+          <BudgetView
+            budgets={budgets}
+            transactions={transactions}
+            onAddBudget={handleAddBudget}
+            onDeleteBudget={handleDeleteBudget}
+          />
+        )}
+
+        {activeTab === 'reports' && (
+          <ReportsView transactions={transactions} />
+        )}
+
+        {activeTab === 'donors' && (
+          <DonorsView donors={donors} onAddDonor={handleAddDonor} />
+        )}
+
+        {activeTab === 'settings' && (
+          <SettingsView
+            settings={settings}
+            onSaveSettings={(s) => setSettings(s)}
+            officials={officials}
+            onSaveOfficial={(off) => setOfficials([off, ...officials])}
+            onDeleteOfficial={(id) => setOfficials(officials.filter(o => o.id !== id))}
+            divisions={divisions}
+            onSaveDivision={(div) => setDivisions([div, ...divisions])}
+            onDeleteDivision={(id) => setDivisions(divisions.filter(d => d.id !== id))}
+            users={users}
+            onSaveUser={(u) => setUsers([u, ...users])}
+            onDeleteUser={(id) => setUsers(users.filter(u => u.id !== id))}
+          />
+        )}
+      </main>
+
+      {/* Modals */}
+      <ReceiptModal
+        transaction={selectedReceiptTransaction}
+        onClose={() => setSelectedReceiptTransaction(null)}
+      />
+    </div>
+  );
+}
