@@ -45,6 +45,7 @@ export interface DonationEvent {
   endDate: string;
   status: 'Aktif' | 'Selesai' | 'Akan Datang';
   description: string;
+  flyerUrl?: string;
 }
 
 export interface UnitInfo {

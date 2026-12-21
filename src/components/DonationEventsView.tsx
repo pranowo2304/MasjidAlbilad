@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { DonationEvent, UnitType, Transaction } from '../types';
 import { UNITS_DATA } from '../data/seedData';
-import { Calendar, Plus, Trash2, Check, Users, X, FileText } from 'lucide-react';
+import { Calendar, Plus, Trash2, Check, Users, X, FileText, Edit3 } from 'lucide-react';
 
 interface DonationEventsViewProps {
   events: DonationEvent[];
@@ -11,6 +11,7 @@ interface DonationEventsViewProps {
 }
 
 export const DonationEventsView: React.FC<DonationEventsViewProps> = ({ events, onAddEvent, onDeleteEvent, transactions }) => {
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [unit, setUnit] = useState<UnitType>('masjid');
   const [targetAmount, setTargetAmount] = useState('');
@@ -19,6 +20,7 @@ export const DonationEventsView: React.FC<DonationEventsViewProps> = ({ events, 
   const [endDate, setEndDate] = useState('');
   const [status, setStatus] = useState<'Aktif' | 'Selesai' | 'Akan Datang'>('Aktif');
   const [description, setDescription] = useState('');
+  const [flyerUrl, setFlyerUrl] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   // Selected event for donor detail modal
@@ -28,13 +30,40 @@ export const DonationEventsView: React.FC<DonationEventsViewProps> = ({ events, 
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val);
   };
 
+  const handleEditEvent = (evt: DonationEvent) => {
+    setEditingEventId(evt.id);
+    setTitle(evt.title);
+    setUnit(evt.unit);
+    setTargetAmount(evt.targetAmount.toString());
+    setCollectedAmount(evt.collectedAmount.toString());
+    setStartDate(evt.startDate);
+    setEndDate(evt.endDate);
+    setStatus(evt.status);
+    setDescription(evt.description);
+    setFlyerUrl(evt.flyerUrl || '');
+    setIsFormOpen(true);
+  };
+
+  const handleOpenNewForm = () => {
+    setEditingEventId(null);
+    setTitle('');
+    setUnit('masjid');
+    setTargetAmount('');
+    setCollectedAmount('');
+    setStartDate(new Date().toISOString().split('T')[0]);
+    setEndDate('');
+    setStatus('Aktif');
+    setDescription('');
+    setFlyerUrl('');
+    setIsFormOpen(!isFormOpen);
+  };
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !targetAmount) return;
 
-    // Calculate initial collected from transactions matching eventId if any
     const newEvent: DonationEvent = {
-      id: `EVT-${Date.now().toString().slice(-4)}`,
+      id: editingEventId || `EVT-${Date.now().toString().slice(-4)}`,
       title,
       unit,
       targetAmount: Number(targetAmount),
@@ -42,14 +71,17 @@ export const DonationEventsView: React.FC<DonationEventsViewProps> = ({ events, 
       startDate,
       endDate: endDate || startDate,
       status,
-      description: description || '-'
+      description: description || '-',
+      flyerUrl: flyerUrl || undefined
     };
 
     onAddEvent(newEvent);
+    setEditingEventId(null);
     setTitle('');
     setTargetAmount('');
     setCollectedAmount('');
     setDescription('');
+    setFlyerUrl('');
     setIsFormOpen(false);
   };
 
@@ -62,7 +94,7 @@ export const DonationEventsView: React.FC<DonationEventsViewProps> = ({ events, 
           <p className="text-sm text-slate-500 dark:text-slate-400">Pengelolaan program wakaf, infaq khusus, santunan, dan galang dana unit lembaga Al Bilad</p>
         </div>
         <button
-          onClick={() => setIsFormOpen(!isFormOpen)}
+          onClick={handleOpenNewForm}
           className="bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold px-5 py-2.5 rounded-xl shadow-md transition flex items-center space-x-2 cursor-pointer text-sm"
         >
           <Plus className="w-4 h-4" />
@@ -73,7 +105,9 @@ export const DonationEventsView: React.FC<DonationEventsViewProps> = ({ events, 
       {/* Form Add Event */}
       {isFormOpen && (
         <form onSubmit={handleSave} className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl shadow-sm border border-emerald-100 dark:border-emerald-900 space-y-4 animate-in fade-in duration-200">
-          <h3 className="font-bold text-slate-900 dark:text-white font-serif text-lg">Form Tambah Event / Kampanye Donasi</h3>
+          <h3 className="font-bold text-slate-900 dark:text-white font-serif text-lg">
+            {editingEventId ? 'Edit Event / Kampanye Donasi' : 'Form Tambah Event / Kampanye Donasi'}
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Judul Event / Kampanye</label>
@@ -153,6 +187,39 @@ export const DonationEventsView: React.FC<DonationEventsViewProps> = ({ events, 
                 className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100"
               />
             </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Upload Flyer / Poster Event</label>
+              <div className="flex items-center space-x-3">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setFlyerUrl(reader.result as string);
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-800 dark:text-slate-100 file:mr-4 file:py-1.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer"
+                />
+              </div>
+              {flyerUrl && (
+                <div className="mt-2 relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow">
+                  <img src={flyerUrl} alt="Preview Flyer" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setFlyerUrl('')}
+                    className="absolute top-1 right-1 bg-rose-600 text-white rounded-full p-1 text-[10px]"
+                    title="Hapus"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+            </div>
             <div className="sm:col-span-2 lg:col-span-4">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Deskripsi Kampanye</label>
               <textarea
@@ -207,6 +274,13 @@ export const DonationEventsView: React.FC<DonationEventsViewProps> = ({ events, 
                       {isCompleted ? 'Selesai' : evt.status}
                     </span>
                     <button
+                      onClick={() => handleEditEvent(evt)}
+                      className="text-slate-400 hover:text-emerald-600 p-1"
+                      title="Edit Event"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
                       onClick={() => onDeleteEvent(evt.id)}
                       className="text-slate-400 hover:text-rose-600 p-1"
                       title="Hapus Event"
@@ -215,6 +289,12 @@ export const DonationEventsView: React.FC<DonationEventsViewProps> = ({ events, 
                     </button>
                   </div>
                 </div>
+
+                {evt.flyerUrl && (
+                  <div className="mb-4 rounded-2xl overflow-hidden h-44 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-inner">
+                    <img src={evt.flyerUrl} alt={evt.title} className="w-full h-full object-cover hover:scale-105 transition duration-300" />
+                  </div>
+                )}
 
                 <h3 className="font-bold text-slate-900 dark:text-white text-lg mb-2 font-serif">{evt.title}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">{evt.description}</p>

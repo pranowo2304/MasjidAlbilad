@@ -87,12 +87,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <span className="text-xs uppercase tracking-wider bg-amber-500 text-emerald-950 font-bold px-2 py-0.5 rounded-full">
-                  Yayasan Terpadu
-                </span>
-                <span className="text-xs text-emerald-200">Transparan & Amanah</span>
-              </div>
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white font-serif">
                 {foundationName || 'Yayasan Masjid Al Bilad'}
               </h1>

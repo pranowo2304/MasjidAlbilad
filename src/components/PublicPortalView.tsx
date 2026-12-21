@@ -181,19 +181,33 @@ export const PublicPortalView: React.FC<PublicPortalViewProps> = ({
                       <div
                         key={ev.id}
                         onClick={() => setSelectedEventId(ev.id)}
-                        className={`p-4 rounded-2xl border-2 transition cursor-pointer space-y-2 ${
+                        className={`p-4 rounded-2xl border-2 transition cursor-pointer space-y-3 ${
                           isSelected
-                            ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 shadow-sm'
+                            ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 shadow-md'
                             : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
                         }`}
                       >
+                        {ev.flyerUrl && (
+                          <div className="h-32 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
+                            <img src={ev.flyerUrl} alt={ev.title} className="w-full h-full object-cover" />
+                          </div>
+                        )}
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 uppercase">
                             {ev.unit}
                           </span>
                           <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">{percent}% Tercapai</span>
                         </div>
-                        <h4 className="font-bold text-sm line-clamp-1">{ev.title}</h4>
+                        <h4 className="font-bold text-sm line-clamp-2">{ev.title}</h4>
+                        <div className="space-y-1">
+                          <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${percent}%` }}></div>
+                          </div>
+                          <div className="flex justify-between text-[11px] text-slate-500 font-mono">
+                            <span>Terkumpul: {formatRupiah(ev.collectedAmount)}</span>
+                            <span>Target: {formatRupiah(ev.targetAmount)}</span>
+                          </div>
+                        </div>
                       </div>
                     );
                   })}

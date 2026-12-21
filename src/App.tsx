@@ -13,6 +13,8 @@ import { DonationEventsView } from './components/DonationEventsView';
 import { SettingsView } from './components/SettingsView';
 import { TransactionFormView } from './components/TransactionFormView';
 import { ReceiptModal } from './components/ReceiptModal';
+import { PublicPortalView } from './components/PublicPortalView';
+import { fetchCollection, saveDocument, deleteDocument, checkFirestoreConnection } from './services/firestoreService';
 
 export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
@@ -76,24 +78,51 @@ export default function App() {
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [selectedReceiptTransaction, setSelectedReceiptTransaction] = useState<Transaction | null>(null);
 
+  // Sync with Firestore on mount
+  useEffect(() => {
+    checkFirestoreConnection().then(async (connected) => {
+      if (!connected) return;
+      
+      const cloudTrx = await fetchCollection<Transaction>('transactions');
+      if (cloudTrx && cloudTrx.length > 0) setTransactions(cloudTrx);
+
+      const cloudEvents = await fetchCollection<DonationEvent>('donationEvents');
+      if (cloudEvents && cloudEvents.length > 0) setDonationEvents(cloudEvents);
+
+      const cloudZiswaf = await fetchCollection<ZiswafRecord>('ziswafRecords');
+      if (cloudZiswaf && cloudZiswaf.length > 0) setZiswafList(cloudZiswaf);
+
+      const cloudDonors = await fetchCollection<Donor>('donors');
+      if (cloudDonors && cloudDonors.length > 0) setDonors(cloudDonors);
+
+      const cloudBudgets = await fetchCollection<Budget>('budgetItems');
+      if (cloudBudgets && cloudBudgets.length > 0) setBudgets(cloudBudgets);
+    });
+  }, []);
+
   useEffect(() => {
     localStorage.setItem('al_bilad_transactions', JSON.stringify(transactions));
+    transactions.forEach(t => saveDocument('transactions', t));
   }, [transactions]);
 
   useEffect(() => {
     localStorage.setItem('al_bilad_budgets', JSON.stringify(budgets));
+    budgets.forEach(b => saveDocument('budgetItems', b));
   }, [budgets]);
 
   useEffect(() => {
     localStorage.setItem('al_bilad_donors', JSON.stringify(donors));
+    donors.forEach(d => saveDocument('donors', d));
   }, [donors]);
 
   useEffect(() => {
     localStorage.setItem('al_bilad_ziswaf', JSON.stringify(ziswafList));
+    ziswafList.forEach(z => saveDocument('ziswafRecords', z));
   }, [ziswafList]);
 
   useEffect(() => {
     localStorage.setItem('al_bilad_donation_events', JSON.stringify(donationEvents));
+    donationEvents.forEach(e => saveDocument('donationEvents', e));
   }, [donationEvents]);
 
   useEffect(() => {
@@ -157,6 +186,7 @@ export default function App() {
 
   const handleDeleteTransaction = (id: string) => {
     setTransactions(transactions.filter(t => t.id !== id));
+    deleteDocument('transactions', id);
   };
 
   const handleEditTransaction = (trx: Transaction) => {
@@ -166,30 +196,37 @@ export default function App() {
 
   const handleAddBudget = (bg: Budget) => {
     setBudgets([bg, ...budgets]);
+    saveDocument('budgetItems', bg);
   };
 
   const handleDeleteBudget = (id: string) => {
     setBudgets(budgets.filter(b => b.id !== id));
+    deleteDocument('budgetItems', id);
   };
 
   const handleAddDonor = (donor: Donor) => {
     setDonors([donor, ...donors]);
+    saveDocument('donors', donor);
   };
 
   const handleAddZiswaf = (item: ZiswafRecord) => {
     setZiswafList([item, ...ziswafList]);
+    saveDocument('ziswafRecords', item);
   };
 
   const handleDeleteZiswaf = (id: string) => {
     setZiswafList(ziswafList.filter(z => z.id !== id));
+    deleteDocument('ziswafRecords', id);
   };
 
   const handleAddDonationEvent = (evt: DonationEvent) => {
     setDonationEvents([evt, ...donationEvents]);
+    saveDocument('donationEvents', evt);
   };
 
   const handleDeleteDonationEvent = (id: string) => {
     setDonationEvents(donationEvents.filter(e => e.id !== id));
+    deleteDocument('donationEvents', id);
   };
 
   const handleMarkNotificationRead = (id: string) => {
@@ -300,6 +337,17 @@ export default function App() {
 
         {activeTab === 'donors' && (
           <DonorsView donors={donors} onAddDonor={handleAddDonor} />
+        )}
+
+        {activeTab === 'public-portal' && (
+          <PublicPortalView
+            donationEvents={donationEvents}
+            onPublicDonationSubmit={(trx, donor) => {
+              handleSaveTransaction(trx);
+              handleAddDonor(donor);
+            }}
+            onSwitchToAdmin={() => setActiveTab('dashboard')}
+          />
         )}
 
         {activeTab === 'settings' && (

@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "Transaction": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "type": { "type": "string", "enum": ["pemasukan", "pengeluaran"] },
+        "category": { "type": "string" },
+        "amount": { "type": "number" },
+        "description": { "type": "string" },
+        "unit": { "type": "string" },
+        "donorName": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "division": { "type": "string" },
+        "donationEventId": { "type": "string" },
+        "createdAt": { "type": "string" }
+      }
+    },
+    "DonationEvent": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "targetAmount": { "type": "number" },
+        "currentAmount": { "type": "number" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "description": { "type": "string" }
+      }
+    },
+    "ZiswafRecord": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "donorName": { "type": "string" },
+        "type": { "type": "string" },
+        "amount": { "type": "number" },
+        "unit": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "Donor": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "totalDonation": { "type": "number" },
+        "lastDonationDate": { "type": "string" }
+      }
+    },
+    "BudgetItem": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "unit": { "type": "string" },
+        "category": { "type": "string" },
+        "allocatedAmount": { "type": "number" },
+        "usedAmount": { "type": "number" },
+        "period": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "paths": {
+      "transactions/{transactionId}": {
+        "schema": "Transaction",
+        "read": "true",
+        "write": "true"
+      },
+      "donationEvents/{eventId}": {
+        "schema": "DonationEvent",
+        "read": "true",
+        "write": "true"
+      },
+      "ziswafRecords/{ziswafId}": {
+        "schema": "ZiswafRecord",
+        "read": "true",
+        "write": "true"
+      },
+      "donors/{donorId}": {
+        "schema": "Donor",
+        "read": "true",
+        "write": "true"
+      },
+      "budgetItems/{budgetId}": {
+        "schema": "BudgetItem",
+        "read": "true",
+        "write": "true"
+      }
+    }
+  }
+}

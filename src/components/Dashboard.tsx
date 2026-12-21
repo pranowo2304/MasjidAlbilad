@@ -128,12 +128,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
             Pencatatan keuangan transparan untuk Masjid, TK Islam, dan Pesantren Islam Al Bilad. Pantau arus kas harian, bulanan, dan anggaran dengan akurat.
           </p>
           <div className="flex flex-wrap gap-3">
-            <button
-              onClick={onOpenAddModal}
-              className="bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold px-5 py-2.5 rounded-xl shadow-lg transition flex items-center space-x-2 cursor-pointer"
-            >
-              <span>+ Catat Pemasukan / Pengeluaran</span>
-            </button>
+            {selectedUnitFilter !== 'all' && (
+              <button
+                onClick={onOpenAddModal}
+                className="bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold px-5 py-2.5 rounded-xl shadow-lg transition flex items-center space-x-2 cursor-pointer"
+              >
+                <span>+ Catat Pemasukan / Pengeluaran</span>
+              </button>
+            )}
             <button
               onClick={() => setActiveTab('reports')}
               className="bg-emerald-900/80 hover:bg-emerald-900 text-white font-medium px-5 py-2.5 rounded-xl border border-emerald-600/50 shadow transition flex items-center space-x-2 cursor-pointer"
