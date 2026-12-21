@@ -14,9 +14,11 @@ import {
   Sun,
   ShieldAlert,
   Settings,
-  Sparkles
+  Sparkles,
+  Globe
 } from 'lucide-react';
 import { UnitType, AppNotification, UserRole } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavbarProps {
   activeTab: string;
@@ -97,7 +99,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2.5">
+            {/* PWA Install Button */}
+            <PWAInstallButton />
+
+            {/* Public Portal Button */}
+            <button
+              onClick={() => setActiveTab('public-portal')}
+              className="bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center space-x-1.5 transition cursor-pointer shadow"
+              title="Buka Portal Donasi Publik"
+            >
+              <Globe className="w-4 h-4" />
+              <span className="hidden sm:inline">Portal Publik</span>
+            </button>
+
             {/* Role Switcher */}
             <div className="hidden lg:flex items-center space-x-1.5 bg-emerald-950/70 border border-emerald-700/50 rounded-xl px-3 py-1.5">
               <ShieldAlert className="w-4 h-4 text-amber-400" />
