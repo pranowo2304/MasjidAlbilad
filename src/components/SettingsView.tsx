@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser, UserRole, UnitType, BankAccount } from '../types';
+import { FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser, UserRole, UnitType, BankAccount, Branch } from '../types';
 import { UNITS_DATA } from '../data/seedData';
-import { Building, Users, Shield, Save, Plus, Trash2, Check, Award, Upload, GitBranch, CreditCard } from 'lucide-react';
+import { Building, Users, Shield, Save, Plus, Trash2, Check, Award, Upload, GitBranch, CreditCard, Network } from 'lucide-react';
 
 interface SettingsViewProps {
   settings: FoundationSettings;
@@ -18,6 +18,9 @@ interface SettingsViewProps {
   bankAccounts: BankAccount[];
   onSaveBankAccount: (account: BankAccount) => void;
   onDeleteBankAccount: (id: string) => void;
+  branches: Branch[];
+  onSaveBranch: (branch: Branch) => void;
+  onDeleteBranch: (id: string) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -34,9 +37,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onDeleteUser,
   bankAccounts,
   onSaveBankAccount,
-  onDeleteBankAccount
+  onDeleteBankAccount,
+  branches,
+  onSaveBranch,
+  onDeleteBranch
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'identity' | 'officials' | 'divisions' | 'users' | 'bank-accounts'>('identity');
+  const [activeSubTab, setActiveSubTab] = useState<'identity' | 'officials' | 'divisions' | 'users' | 'bank-accounts' | 'branches'>('identity');
 
   // Identity Form State
   const [formData, setFormData] = useState<FoundationSettings>(settings);
@@ -71,6 +77,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [bankUnit, setBankUnit] = useState<UnitType>('masjid');
   const [qrCodeUrl, setQrCodeUrl] = useState('');
   const [isBankModalOpen, setIsBankModalOpen] = useState(false);
+
+  // Branch Form State
+  const [branchName, setBranchName] = useState('');
+  const [branchCity, setBranchCity] = useState('');
+  const [branchAddress, setBranchAddress] = useState('');
+  const [branchManager, setBranchManager] = useState('');
+  const [branchStatus, setBranchStatus] = useState<'Pusat' | 'Cabang Utama' | 'Cabang Pembantu'>('Cabang Utama');
+  const [isBranchModalOpen, setIsBranchModalOpen] = useState(false);
+
+  const handleBranchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!branchName || !branchCity) return;
+    const newBr: Branch = {
+      id: `BR-${Date.now().toString().slice(-4)}`,
+      name: branchName,
+      city: branchCity,
+      address: branchAddress || '-',
+      manager: branchManager || '-',
+      status: branchStatus
+    };
+    onSaveBranch(newBr);
+    setBranchName('');
+    setBranchCity('');
+    setBranchAddress('');
+    setBranchManager('');
+    setIsBranchModalOpen(false);
+  };
 
   const handleBankAccountSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,9 +281,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           {/* Logo Upload Section */}
           <div className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center gap-6">
-            <div className="w-24 h-24 rounded-2xl bg-white dark:bg-slate-800 shadow border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden relative">
+            <div className="h-24 px-2 rounded-2xl bg-white dark:bg-slate-800 shadow border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden relative">
               {formData.logoUrl ? (
-                <img src={formData.logoUrl} alt="Logo Yayasan" className="w-full h-full object-cover" />
+                <img src={formData.logoUrl} alt="Logo Yayasan" className="max-h-20 w-auto object-contain" />
               ) : (
                 <div className="text-3xl font-black text-emerald-800 dark:text-emerald-300">🕌</div>
               )}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Transaction, Budget, Donor, ZiswafRecord, DonationEvent, AppNotification, UnitType, UserRole, FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser, BankAccount } from './types';
-import { INITIAL_TRANSACTIONS, INITIAL_BUDGETS, INITIAL_DONORS, INITIAL_NOTIFICATIONS, INITIAL_ZISWAF, INITIAL_DONATION_EVENTS, INITIAL_FOUNDATION_SETTINGS, INITIAL_OFFICIALS, INITIAL_DIVISIONS, INITIAL_USERS, INITIAL_BANK_ACCOUNTS } from './data/seedData';
+import { Transaction, Budget, Donor, ZiswafRecord, DonationEvent, AppNotification, UnitType, UserRole, FoundationSettings, FoundationOfficial, FoundationDivision, SystemUser, BankAccount, Branch } from './types';
+import { INITIAL_TRANSACTIONS, INITIAL_BUDGETS, INITIAL_DONORS, INITIAL_NOTIFICATIONS, INITIAL_ZISWAF, INITIAL_DONATION_EVENTS, INITIAL_FOUNDATION_SETTINGS, INITIAL_OFFICIALS, INITIAL_DIVISIONS, INITIAL_USERS, INITIAL_BANK_ACCOUNTS, INITIAL_BRANCHES } from './data/seedData';
 import { Navbar } from './components/Navbar';
 import { Dashboard } from './components/Dashboard';
 import { TransactionsView } from './components/TransactionsView';
@@ -14,7 +14,7 @@ import { SettingsView } from './components/SettingsView';
 import { TransactionFormView } from './components/TransactionFormView';
 import { ReceiptModal } from './components/ReceiptModal';
 import { PublicPortalView } from './components/PublicPortalView';
-import { fetchCollection, saveDocument, deleteDocument, checkFirestoreConnection } from './services/firestoreService';
+import { fetchCollection, fetchDocument, saveDocument, deleteDocument, checkFirestoreConnection } from './services/firestoreService';
 
 export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
@@ -72,6 +72,11 @@ export default function App() {
     return saved ? JSON.parse(saved) : INITIAL_BANK_ACCOUNTS;
   });
 
+  const [branches, setBranches] = useState<Branch[]>(() => {
+    const saved = localStorage.getItem('al_bilad_branches');
+    return saved ? JSON.parse(saved) : INITIAL_BRANCHES;
+  });
+
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [selectedUnitFilter, setSelectedUnitFilter] = useState<UnitType | 'all'>('all');
   
@@ -82,29 +87,46 @@ export default function App() {
 
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [selectedReceiptTransaction, setSelectedReceiptTransaction] = useState<Transaction | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Sync with Firestore on mount
   useEffect(() => {
     checkFirestoreConnection().then(async (connected) => {
-      if (!connected) return;
-      
-      const cloudTrx = await fetchCollection<Transaction>('transactions');
-      if (cloudTrx && cloudTrx.length > 0) setTransactions(cloudTrx);
+      if (connected) {
+        const cloudTrx = await fetchCollection<Transaction>('transactions');
+        if (cloudTrx && cloudTrx.length > 0) setTransactions(cloudTrx);
 
-      const cloudEvents = await fetchCollection<DonationEvent>('donationEvents');
-      if (cloudEvents && cloudEvents.length > 0) setDonationEvents(cloudEvents);
+        const cloudEvents = await fetchCollection<DonationEvent>('donationEvents');
+        if (cloudEvents && cloudEvents.length > 0) setDonationEvents(cloudEvents);
 
-      const cloudZiswaf = await fetchCollection<ZiswafRecord>('ziswafRecords');
-      if (cloudZiswaf && cloudZiswaf.length > 0) setZiswafList(cloudZiswaf);
+        const cloudZiswaf = await fetchCollection<ZiswafRecord>('ziswafRecords');
+        if (cloudZiswaf && cloudZiswaf.length > 0) setZiswafList(cloudZiswaf);
 
-      const cloudDonors = await fetchCollection<Donor>('donors');
-      if (cloudDonors && cloudDonors.length > 0) setDonors(cloudDonors);
+        const cloudDonors = await fetchCollection<Donor>('donors');
+        if (cloudDonors && cloudDonors.length > 0) setDonors(cloudDonors);
 
-      const cloudBudgets = await fetchCollection<Budget>('budgetItems');
-      if (cloudBudgets && cloudBudgets.length > 0) setBudgets(cloudBudgets);
+        const cloudBudgets = await fetchCollection<Budget>('budgetItems');
+        if (cloudBudgets && cloudBudgets.length > 0) setBudgets(cloudBudgets);
 
-      const cloudBank = await fetchCollection<BankAccount>('bankAccounts');
-      if (cloudBank && cloudBank.length > 0) setBankAccounts(cloudBank);
+        const cloudBank = await fetchCollection<BankAccount>('bankAccounts');
+        if (cloudBank && cloudBank.length > 0) setBankAccounts(cloudBank);
+
+        const cloudBranches = await fetchCollection<Branch>('branches');
+        if (cloudBranches && cloudBranches.length > 0) setBranches(cloudBranches);
+
+        const cloudSettings = await fetchDocument<FoundationSettings>('settings', 'main');
+        if (cloudSettings) setSettings(cloudSettings);
+
+        const cloudOfficials = await fetchCollection<FoundationOfficial>('officials');
+        if (cloudOfficials && cloudOfficials.length > 0) setOfficials(cloudOfficials);
+
+        const cloudDivisions = await fetchCollection<FoundationDivision>('divisions');
+        if (cloudDivisions && cloudDivisions.length > 0) setDivisions(cloudDivisions);
+
+        const cloudUsers = await fetchCollection<SystemUser>('users');
+        if (cloudUsers && cloudUsers.length > 0) setUsers(cloudUsers);
+      }
+      setIsLoading(false);
     });
   }, []);
 
@@ -139,24 +161,33 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem('al_bilad_settings', JSON.stringify(settings));
+    saveDocument('settings', settings, 'main');
   }, [settings]);
 
   useEffect(() => {
     localStorage.setItem('al_bilad_officials', JSON.stringify(officials));
+    officials.forEach(o => saveDocument('officials', o));
   }, [officials]);
 
   useEffect(() => {
     localStorage.setItem('al_bilad_divisions', JSON.stringify(divisions));
+    divisions.forEach(d => saveDocument('divisions', d));
   }, [divisions]);
 
   useEffect(() => {
     localStorage.setItem('al_bilad_users', JSON.stringify(users));
+    users.forEach(u => saveDocument('users', u));
   }, [users]);
 
   useEffect(() => {
     localStorage.setItem('al_bilad_bank_accounts', JSON.stringify(bankAccounts));
     bankAccounts.forEach(ba => saveDocument('bankAccounts', ba));
   }, [bankAccounts]);
+
+  useEffect(() => {
+    localStorage.setItem('al_bilad_branches', JSON.stringify(branches));
+    branches.forEach(b => saveDocument('branches', b));
+  }, [branches]);
 
   useEffect(() => {
     localStorage.setItem('al_bilad_dark', darkMode ? 'true' : 'false');
@@ -250,6 +281,18 @@ export default function App() {
   const handleMarkNotificationRead = (id: string) => {
     setNotifications(notifications.map(n => n.id === id ? { ...n, read: true } : n));
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-emerald-950 flex flex-col items-center justify-center text-white p-6">
+        <div className="w-16 h-16 rounded-2xl bg-amber-500 flex items-center justify-center text-emerald-950 text-3xl font-black mb-4 animate-bounce shadow-xl">
+          🕌
+        </div>
+        <h2 className="text-xl font-bold font-serif mb-2">Yayasan Masjid Al Bilad</h2>
+        <p className="text-emerald-300 text-sm animate-pulse">Menghubungkan ke Database Cloud...</p>
+      </div>
+    );
+  }
 
   return (
     <div className={`min-h-screen font-sans antialiased selection:bg-emerald-600 selection:text-white ${darkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
@@ -389,6 +432,9 @@ export default function App() {
               setBankAccounts(bankAccounts.filter(a => a.id !== id));
               deleteDocument('bankAccounts', id);
             }}
+            branches={branches}
+            onSaveBranch={(br) => setBranches([br, ...branches])}
+            onDeleteBranch={(id) => setBranches(branches.filter(b => b.id !== id))}
           />
         )}
       </main>

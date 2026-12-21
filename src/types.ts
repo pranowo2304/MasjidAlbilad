@@ -106,6 +106,7 @@ export interface SystemUser {
 }
 
 export interface FoundationSettings {
+  id?: string;
   name: string;
   tagline: string;
   address: string;
@@ -124,4 +125,13 @@ export interface BankAccount {
   accountNumber: string;
   accountHolder: string;
   qrCodeUrl?: string;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  manager: string;
+  status: 'Pusat' | 'Cabang Utama' | 'Cabang Pembantu';
 }

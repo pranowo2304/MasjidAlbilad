@@ -1,4 +1,4 @@
-import { UnitInfo, Transaction, Budget, Donor, DonationEvent, AppNotification, ZiswafRecord, FoundationOfficial, FoundationDivision, SystemUser, FoundationSettings, BankAccount } from '../types';
+import { UnitInfo, Transaction, Budget, Donor, DonationEvent, AppNotification, ZiswafRecord, FoundationOfficial, FoundationDivision, SystemUser, FoundationSettings, BankAccount, Branch } from '../types';
 
 export const UNITS_DATA: UnitInfo[] = [
   {
@@ -446,5 +446,11 @@ export const INITIAL_BANK_ACCOUNTS: BankAccount[] = [
   { id: 'BA-02', unit: 'tk', bankName: 'Bank Muamalat', accountNumber: '3123456789', accountHolder: 'TK Islam Al Bilad' },
   { id: 'BA-03', unit: 'pesantren', bankName: 'Bank Syariah Indonesia (BSI)', accountNumber: '7987654321', accountHolder: 'Pesantren Islam Al Bilad' },
   { id: 'BA-04', unit: 'yayasan', bankName: 'Bank Mandiri Syariah', accountNumber: '7001234567', accountHolder: 'Yayasan Pusat Al Bilad' }
+];
+
+export const INITIAL_BRANCHES: Branch[] = [
+  { id: 'BR-01', name: 'Yayasan Al Bilad Pusat', city: 'Jakarta Selatan', address: 'Jl. Raya Al Bilad No. 45', manager: 'Dr. Ir. H. M. Ridwan, M.M.', status: 'Pusat' },
+  { id: 'BR-02', name: 'Cabang Al Bilad Depok', city: 'Depok', address: 'Jl. Margonda Raya No. 12', manager: 'Ust. H. Ibrahim, Lc.', status: 'Cabang Utama' },
+  { id: 'BR-03', name: 'Cabang Al Bilad Bogor', city: 'Bogor', address: 'Jl. Pajajaran No. 88', manager: 'Bapak H. Yusuf Kalla', status: 'Cabang Pembantu' }
 ];
 

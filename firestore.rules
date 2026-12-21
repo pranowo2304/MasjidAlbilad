@@ -16,6 +16,24 @@ service cloud.firestore {
     match /budgetItems/{budgetId} {
       allow read, write: if true;
     }
+    match /bankAccounts/{bankId} {
+      allow read, write: if true;
+    }
+    match /branches/{branchId} {
+      allow read, write: if true;
+    }
+    match /settings/{settingId} {
+      allow read, write: if true;
+    }
+    match /officials/{officialId} {
+      allow read, write: if true;
+    }
+    match /divisions/{divisionId} {
+      allow read, write: if true;
+    }
+    match /users/{userId} {
+      allow read, write: if true;
+    }
     match /test/connection {
       allow read, write: if true;
     }
