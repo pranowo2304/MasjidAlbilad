@@ -89,95 +89,136 @@ export default function App() {
   const [selectedReceiptTransaction, setSelectedReceiptTransaction] = useState<Transaction | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Sync with Firestore on mount (Cloud-First Single Source of Truth)
+  // Sync with Firestore on mount (Robust Cloud-First Single Source of Truth)
   useEffect(() => {
+    let isMounted = true;
+    const timer = setTimeout(() => {
+      if (isMounted) setIsLoading(false);
+    }, 3500);
+
     checkFirestoreConnection().then(async (connected) => {
       if (!connected) {
-        setIsLoading(false);
+        if (isMounted) {
+          clearTimeout(timer);
+          setIsLoading(false);
+        }
         return;
       }
 
-      const cloudSettings = await fetchDocument<FoundationSettings>('settings', 'main');
-      if (!cloudSettings) {
-        // Firestore is empty - seed initial data to Cloud Database once
-        INITIAL_TRANSACTIONS.forEach(t => saveDocument('transactions', t));
-        INITIAL_BUDGETS.forEach(b => saveDocument('budgetItems', b));
-        INITIAL_DONORS.forEach(d => saveDocument('donors', d));
-        INITIAL_ZISWAF.forEach(z => saveDocument('ziswafRecords', z));
-        INITIAL_DONATION_EVENTS.forEach(e => saveDocument('donationEvents', e));
-        INITIAL_BANK_ACCOUNTS.forEach(ba => saveDocument('bankAccounts', ba));
-        INITIAL_BRANCHES.forEach(br => saveDocument('branches', br));
-        INITIAL_OFFICIALS.forEach(o => saveDocument('officials', o));
-        INITIAL_DIVISIONS.forEach(div => saveDocument('divisions', div));
-        INITIAL_USERS.forEach(u => saveDocument('users', u));
-        saveDocument('settings', INITIAL_FOUNDATION_SETTINGS, 'main');
-      } else {
-        // Firestore has data - load all cloud data and override local state & storage
-        const cloudTrx = await fetchCollection<Transaction>('transactions');
-        if (cloudTrx) {
-          setTransactions(cloudTrx);
-          localStorage.setItem('al_bilad_transactions', JSON.stringify(cloudTrx));
+      try {
+        // 1. Settings
+        const cloudSettings = await fetchDocument<FoundationSettings>('settings', 'main');
+        if (cloudSettings) {
+          setSettings(cloudSettings);
+          localStorage.setItem('al_bilad_settings', JSON.stringify(cloudSettings));
+        } else {
+          saveDocument('settings', INITIAL_FOUNDATION_SETTINGS, 'main');
         }
 
-        const cloudEvents = await fetchCollection<DonationEvent>('donationEvents');
-        if (cloudEvents) {
-          setDonationEvents(cloudEvents);
-          localStorage.setItem('al_bilad_donation_events', JSON.stringify(cloudEvents));
-        }
-
-        const cloudZiswaf = await fetchCollection<ZiswafRecord>('ziswafRecords');
-        if (cloudZiswaf) {
-          setZiswafList(cloudZiswaf);
-          localStorage.setItem('al_bilad_ziswaf', JSON.stringify(cloudZiswaf));
-        }
-
-        const cloudDonors = await fetchCollection<Donor>('donors');
-        if (cloudDonors) {
-          setDonors(cloudDonors);
-          localStorage.setItem('al_bilad_donors', JSON.stringify(cloudDonors));
-        }
-
-        const cloudBudgets = await fetchCollection<Budget>('budgetItems');
-        if (cloudBudgets) {
-          setBudgets(cloudBudgets);
-          localStorage.setItem('al_bilad_budgets', JSON.stringify(cloudBudgets));
-        }
-
-        const cloudBank = await fetchCollection<BankAccount>('bankAccounts');
-        if (cloudBank) {
-          setBankAccounts(cloudBank);
-          localStorage.setItem('al_bilad_bank_accounts', JSON.stringify(cloudBank));
-        }
-
-        const cloudBranches = await fetchCollection<Branch>('branches');
-        if (cloudBranches) {
-          setBranches(cloudBranches);
-          localStorage.setItem('al_bilad_branches', JSON.stringify(cloudBranches));
-        }
-
-        setSettings(cloudSettings);
-        localStorage.setItem('al_bilad_settings', JSON.stringify(cloudSettings));
-
+        // 2. Officials
         const cloudOfficials = await fetchCollection<FoundationOfficial>('officials');
-        if (cloudOfficials) {
+        if (cloudOfficials && cloudOfficials.length > 0) {
           setOfficials(cloudOfficials);
           localStorage.setItem('al_bilad_officials', JSON.stringify(cloudOfficials));
+        } else {
+          INITIAL_OFFICIALS.forEach(o => saveDocument('officials', o));
         }
 
+        // 3. Divisions
         const cloudDivisions = await fetchCollection<FoundationDivision>('divisions');
-        if (cloudDivisions) {
+        if (cloudDivisions && cloudDivisions.length > 0) {
           setDivisions(cloudDivisions);
           localStorage.setItem('al_bilad_divisions', JSON.stringify(cloudDivisions));
+        } else {
+          INITIAL_DIVISIONS.forEach(div => saveDocument('divisions', div));
         }
 
+        // 4. Users
         const cloudUsers = await fetchCollection<SystemUser>('users');
-        if (cloudUsers) {
+        if (cloudUsers && cloudUsers.length > 0) {
           setUsers(cloudUsers);
           localStorage.setItem('al_bilad_users', JSON.stringify(cloudUsers));
+        } else {
+          INITIAL_USERS.forEach(u => saveDocument('users', u));
+        }
+
+        // 5. Bank Accounts
+        const cloudBank = await fetchCollection<BankAccount>('bankAccounts');
+        if (cloudBank && cloudBank.length > 0) {
+          setBankAccounts(cloudBank);
+          localStorage.setItem('al_bilad_bank_accounts', JSON.stringify(cloudBank));
+        } else {
+          INITIAL_BANK_ACCOUNTS.forEach(ba => saveDocument('bankAccounts', ba));
+        }
+
+        // 6. Branches
+        const cloudBranches = await fetchCollection<Branch>('branches');
+        if (cloudBranches && cloudBranches.length > 0) {
+          setBranches(cloudBranches);
+          localStorage.setItem('al_bilad_branches', JSON.stringify(cloudBranches));
+        } else {
+          INITIAL_BRANCHES.forEach(br => saveDocument('branches', br));
+        }
+
+        // 7. Transactions
+        const cloudTrx = await fetchCollection<Transaction>('transactions');
+        if (cloudTrx && cloudTrx.length > 0) {
+          setTransactions(cloudTrx);
+          localStorage.setItem('al_bilad_transactions', JSON.stringify(cloudTrx));
+        } else {
+          INITIAL_TRANSACTIONS.forEach(t => saveDocument('transactions', t));
+        }
+
+        // 8. Donation Events
+        const cloudEvents = await fetchCollection<DonationEvent>('donationEvents');
+        if (cloudEvents && cloudEvents.length > 0) {
+          setDonationEvents(cloudEvents);
+          localStorage.setItem('al_bilad_donation_events', JSON.stringify(cloudEvents));
+        } else {
+          INITIAL_DONATION_EVENTS.forEach(e => saveDocument('donationEvents', e));
+        }
+
+        // 9. Ziswaf
+        const cloudZiswaf = await fetchCollection<ZiswafRecord>('ziswafRecords');
+        if (cloudZiswaf && cloudZiswaf.length > 0) {
+          setZiswafList(cloudZiswaf);
+          localStorage.setItem('al_bilad_ziswaf', JSON.stringify(cloudZiswaf));
+        } else {
+          INITIAL_ZISWAF.forEach(z => saveDocument('ziswafRecords', z));
+        }
+
+        // 10. Donors
+        const cloudDonors = await fetchCollection<Donor>('donors');
+        if (cloudDonors && cloudDonors.length > 0) {
+          setDonors(cloudDonors);
+          localStorage.setItem('al_bilad_donors', JSON.stringify(cloudDonors));
+        } else {
+          INITIAL_DONORS.forEach(d => saveDocument('donors', d));
+        }
+
+        // 11. Budgets
+        const cloudBudgets = await fetchCollection<Budget>('budgetItems');
+        if (cloudBudgets && cloudBudgets.length > 0) {
+          setBudgets(cloudBudgets);
+          localStorage.setItem('al_bilad_budgets', JSON.stringify(cloudBudgets));
+        } else {
+          INITIAL_BUDGETS.forEach(b => saveDocument('budgetItems', b));
+        }
+
+      } catch (err) {
+        console.warn('Error loading from cloud:', err);
+      } finally {
+        if (isMounted) {
+          clearTimeout(timer);
+          setIsLoading(false);
         }
       }
-      setIsLoading(false);
     });
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
