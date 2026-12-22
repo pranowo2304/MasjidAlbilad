@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Transaction, UnitType } from '../types';
+import { Transaction, UnitType, TransactionType } from '../types';
 import { UNITS_DATA } from '../data/seedData';
-import { Upload, FileSpreadsheet, Download, Check, X, AlertCircle } from 'lucide-react';
+import { Upload, FileSpreadsheet, Download, Check, X, AlertCircle, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 interface ImportBankStatementModalProps {
@@ -14,9 +14,11 @@ interface ParsedStatementRow {
   date: string;
   description: string;
   amount: number;
-  sender: string;
+  type: TransactionType;
+  senderOrRecipient: string;
   unit: UnitType;
   category: string;
+  rawCells: any[];
 }
 
 export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> = ({
@@ -26,6 +28,7 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
 }) => {
   const [targetUnitFilter, setTargetUnitFilter] = useState<UnitType | 'auto'>('auto');
   const [parsedRows, setParsedRows] = useState<ParsedStatementRow[]>([]);
+  const [fileHeaders, setFileHeaders] = useState<string[]>([]);
   const [fileName, setFileName] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
 
@@ -33,15 +36,16 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
 
   const downloadTemplate = () => {
     const templateData = [
-      ['Tanggal (YYYY-MM-DD)', 'Uraian / Keterangan Mutasi', 'Nominal (Rp)', 'Pengirim / Sumber', 'Kategori Pemasukan'],
-      ['2026-12-20', 'TRANSFER DARI H. ABDULLAH', '2500000', 'H. Abdullah', 'Infaq Shadaqah Harian'],
-      ['2026-12-20', 'TRSF PENGIRIM: WALI MURID TK', '1500000', 'Wali Murid TK', 'SPP Bulanan Siswa TK'],
-      ['2026-12-21', 'M-BANKING SETORAN SYAHRIYAH', '3500000', 'Wali Santri', 'SPP / Syahriyah Santri Mukim']
+      ['Transaction Date', 'Description', 'Debit', 'Credit', 'Sender / Recipient', 'Category'],
+      ['2026-12-20', 'TRANSFER DARI H. ABDULLAH', '', '2500000', 'H. Abdullah', 'Infaq Shadaqah Harian'],
+      ['2026-12-20', 'PEMBAYARAN LISTRIK MASJID', '750000', '', 'PLN', 'Operasional Listrik & Air'],
+      ['2026-12-21', 'SETORAN SYAHRIYAH', '', '3500000', 'Wali Santri', 'SPP / Syahriyah Santri Mukim'],
+      ['2026-12-21', 'PEMBELIAN ALAT KEBERSIHAN', '250000', '', 'Toko Kebersihan', 'Kebersihan & Perawatan Gedung']
     ];
     const ws = XLSX.utils.aoa_to_sheet(templateData);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Template Rekening Koran');
-    XLSX.writeFile(wb, 'Template_Import_Rekening_Koran_AlBilad.xlsx');
+    XLSX.utils.book_append_sheet(wb, ws, 'Bank Statement');
+    XLSX.writeFile(wb, 'Template_Rekening_Koran_AlBilad.xlsx');
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -51,33 +55,223 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
     setErrorMsg('');
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       try {
-        const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary' });
+        const buffer = evt.target?.result;
+        const wb = XLSX.read(new Uint8Array(buffer as ArrayBuffer), { type: 'array' });
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
         const data = XLSX.utils.sheet_to_json<any>(ws, { header: 1 });
 
-        const rows: ParsedStatementRow[] = [];
-        for (let i = 1; i < data.length; i++) {
-          const row = data[i];
-          if (!row || row.length < 3) continue;
-          const date = String(row[0] || new Date().toISOString().split('T')[0]).trim();
-          const description = String(row[1] || 'Mutasi Rekening Koran').trim();
-          const amount = Number(row[2]) || 0;
-          const sender = String(row[3] || 'Bank / Mutasi').trim();
-          
-          const unit: UnitType = targetUnitFilter === 'auto' ? 'masjid' : targetUnitFilter;
-          const category = String(row[4] || 'Infaq Shadaqah Harian').trim();
-
-          if (amount > 0) {
-            rows.push({ date, description, amount, sender, unit, category });
-          }
+        if (data.length < 2) {
+          setErrorMsg('File Excel kosong atau tidak memiliki baris data.');
+          return;
         }
 
+        // Universal Column Auto-Detection based on cell data types and contents across all rows
+        let dateIdx = -1;
+        let descIdx = -1;
+        let debitIdx = -1;
+        let creditIdx = -1;
+
+        // First inspect header row if present
+        const rawHeaders = (data[0] || []).map((h: any) => String(h || '').trim());
+        setFileHeaders(rawHeaders.filter((h: string) => h.length > 0));
+        const headers = rawHeaders.map((h: string) => h.toLowerCase());
+        dateIdx = headers.findIndex((h: string) => h.includes('date') || h.includes('tanggal') || h.includes('tgl') || h.includes('waktu'));
+        descIdx = headers.findIndex((h: string) => h.includes('desc') || h.includes('uraian') || h.includes('keterangan') || h.includes('ket') || h.includes('memo') || h.includes('remark') || h.includes('berita'));
+        debitIdx = headers.findIndex((h: string) => h === 'debit' || h.includes('debit') || h.includes('keluar') || h.includes('withdrawal') || h.includes('db'));
+        creditIdx = headers.findIndex((h: string) => h === 'credit' || h.includes('credit') || h.includes('kredit') || h.includes('masuk') || h.includes('deposit') || h.includes('cr'));
+
+        // If any column is not found from headers, inspect sample data rows
+        const sampleRows = data.slice(1, Math.min(10, data.length));
+        const numCols = Math.max(...data.map((r: any) => Array.isArray(r) ? r.length : 0));
+
+        for (let col = 0; col < numCols; col++) {
+          let dateCount = 0;
+          let textCount = 0;
+          let numCount = 0;
+
+          for (const row of sampleRows) {
+            const val = row[col];
+            if (val === undefined || val === null || val === '') continue;
+
+            if (typeof val === 'number') {
+              if (val > 25000 && val < 60000) dateCount++; // Excel serial date
+              else if (val > 0) numCount++;
+            } else {
+              const str = String(val).trim();
+              if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(str) || /^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(str)) {
+                dateCount++;
+              } else if (str.length > 5 && isNaN(Number(str))) {
+                textCount++;
+              } else if (!isNaN(Number(str.replace(/[,.]/g, '')))) {
+                numCount++;
+              }
+            }
+          }
+
+          if (dateIdx === -1 && dateCount >= 1) dateIdx = col;
+          if (descIdx === -1 && textCount >= 1 && col !== dateIdx) descIdx = col;
+        }
+
+        // For debit and credit, if not found, pick the first two numeric columns after description/date
+        const numericCols: number[] = [];
+        for (let col = 0; col < numCols; col++) {
+          if (col === dateIdx || col === descIdx) continue;
+          let validNum = 0;
+          for (const row of sampleRows) {
+            const n = Number(String(row[col] ?? '').replace(/[^0-9.-]+/g, ''));
+            if (!isNaN(n) && n !== 0) validNum++;
+          }
+          if (validNum >= 1) numericCols.push(col);
+        }
+
+        if (debitIdx === -1 && numericCols.length > 0) debitIdx = numericCols[0];
+        if (creditIdx === -1 && numericCols.length > 1) creditIdx = numericCols[1];
+        else if (creditIdx === -1 && numericCols.length === 1 && debitIdx !== numericCols[0]) creditIdx = numericCols[0];
+
+        // Absolute fail-safes
+        if (dateIdx === -1) dateIdx = 0;
+        if (descIdx === -1) descIdx = 1;
+        if (debitIdx === -1) debitIdx = 2;
+        if (creditIdx === -1) creditIdx = 3;
+        const senderIdx = -1;
+        const catIdx = -1;
+
+        // Smart parser helper function as local fallback
+        const parseSmartDetails = (rawDesc: string, rawSender: string, rawCat: string, isCredit: boolean) => {
+          let desc = String(rawDesc || 'Mutasi Rekening Koran').trim();
+          let sender = String(rawSender || '').trim();
+          let category = String(rawCat || '').trim();
+
+          const upperDesc = desc.toUpperCase();
+
+          if (!sender || sender === 'Bank / Mutasi' || sender === '-' || sender.toLowerCase() === 'umum') {
+            const fromMatch = desc.match(/(?:DARI|DR[:\s]+|FROM|O\/B|ATAS NAMA|A\/N\.?|BY)\s+([A-Z0-9\s,\.]+?)(?:\s+(?:UNTUK|URAIAN|FOR|VIA|KET|\-|\/|MEMO|TO)|$)/i);
+            if (fromMatch && fromMatch[1] && fromMatch[1].trim().length > 2) {
+              sender = fromMatch[1].trim();
+            } else {
+              const nameMatch = desc.match(/(?:BPK\.?|IBU\.?|BAPAK\.?|H\.?|HJ\.?|DR\.?|IR\.?)\s+[A-Z\s]+/i);
+              if (nameMatch) {
+                sender = nameMatch[0].trim();
+              } else {
+                const trfMatch = desc.match(/TRF\s+(?:M-BANKING|ATM|MBCA|MBS|BCA|BRI|BNI|MANDIRI|BSI|OVO|GOPAY|DANA)?\s*(?:BY|VIA)?\s*([A-Z0-9\s,\.]+?)(?:\s+(?:TO|UNTUK|URAIAN|-|\/)|$)/i);
+                if (trfMatch && trfMatch[1] && trfMatch[1].trim().length > 2) {
+                  sender = trfMatch[1].trim();
+                } else {
+                  sender = isCredit ? 'Hamba Allah / Donatur' : 'Penerima / Vendor';
+                }
+              }
+            }
+          }
+
+          if (!category || category === 'Infaq Shadaqah Harian' || category === 'Operasional Umum' || category === 'Umum') {
+            if (upperDesc.includes('PEMBANGUNAN') || upperDesc.includes('RENOVASI') || upperDesc.includes('GEDUNG') || upperDesc.includes('MASJID')) {
+              category = isCredit ? 'Infaq Khusus Pembangunan' : 'Pembangunan & Renovasi Gedung';
+            } else if (upperDesc.includes('ZAKAT') || upperDesc.includes('MAL') || upperDesc.includes('FITRAH')) {
+              category = 'Zakat Mal / Penghasilan';
+            } else if (upperDesc.includes('WAKAF') || upperDesc.includes('TANAH')) {
+              category = 'Wakaf Produktif & Pembangunan';
+            } else if (upperDesc.includes('YATIM') || upperDesc.includes('DHUAFA') || upperDesc.includes('SANTUNAN')) {
+              category = 'Santunan Anak Yatim & Dhuafa';
+            } else if (upperDesc.includes('SPP') || upperDesc.includes('SYAHRIYAH') || upperDesc.includes('PENDIDIKAN') || upperDesc.includes('SEKOLAH')) {
+              category = 'SPP / Syahriyah Santri Mukim';
+            } else if (upperDesc.includes('LISTRIK') || upperDesc.includes('PLN') || upperDesc.includes('AIR') || upperDesc.includes('PDAM')) {
+              category = 'Operasional Listrik & Air';
+            } else if (upperDesc.includes('KEBERSIHAN') || upperDesc.includes('SAMPAH')) {
+              category = 'Kebersihan & Perawatan Gedung';
+            } else if (upperDesc.includes('GAJI') || upperDesc.includes('HONOR') || upperDesc.includes('INSENTIF')) {
+              category = 'Gaji & Honorarium Guru/Pengurus';
+            } else if (upperDesc.includes('KONSUMSI') || upperDesc.includes('MAKAN') || upperDesc.includes('SNACK')) {
+              category = 'Konsumsi & Jamuan Tamu';
+            } else {
+              category = isCredit ? 'Infaq Shadaqah Harian' : 'Operasional Umum';
+            }
+          }
+
+          let purposeStr = category;
+          const purposeMatch = desc.match(/(?:UNTUK|URAIAN|KET|MEMO|TO)\s+([A-Z0-9\s,\.-]+)/i);
+          if (purposeMatch && purposeMatch[1] && purposeMatch[1].trim().length > 2) {
+            purposeStr = purposeMatch[1].trim();
+          }
+
+          let refinedDesc = `${category} dari ${sender}`;
+          if (purposeStr !== category) {
+            refinedDesc = `${purposeStr} dari ${sender}`;
+          }
+
+          return { description: refinedDesc, senderOrRecipient: sender, category };
+        };
+
+        const rowPromises = data.slice(1).map(async (row: any) => {
+          if (!row) return null;
+
+          const rawDate = row[dateIdx];
+          let date = new Date().toISOString().split('T')[0];
+          if (rawDate) {
+            if (typeof rawDate === 'number') {
+              const excelDate = new Date((rawDate - (25567 + 2)) * 86400 * 1000);
+              if (!isNaN(excelDate.getTime())) {
+                date = excelDate.toISOString().split('T')[0];
+              }
+            } else {
+              const strDate = String(rawDate).trim();
+              if (strDate.length >= 8) date = strDate.slice(0, 10);
+            }
+          }
+
+          const rawDesc = String(row[descIdx] || 'Mutasi Rekening Koran').trim();
+          const debit = Number(row[debitIdx]) || 0;
+          const credit = Number(row[creditIdx]) || 0;
+          const rawSender = senderIdx !== -1 ? String(row[senderIdx] || '').trim() : '';
+          const rawCat = catIdx !== -1 ? String(row[catIdx] || '').trim() : '';
+
+          const isCredit = credit > 0 && debit === 0;
+          const isDebit = debit > 0 && credit === 0;
+
+          if (!isCredit && !isDebit) return null;
+
+          const smart = parseSmartDetails(rawDesc, rawSender, rawCat, isCredit);
+          let senderOrRecipient = rawSender || smart.senderOrRecipient;
+          let category = rawCat || smart.category;
+          let description = smart.description;
+
+          try {
+            const aiRes = await fetch('/api/parse-transaction', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ description: rawDesc, isCredit })
+            });
+            if (aiRes.ok) {
+              const aiData = await aiRes.json();
+              if (aiData.senderOrRecipient) senderOrRecipient = aiData.senderOrRecipient;
+              if (aiData.category) category = aiData.category;
+              if (aiData.refinedDescription) description = aiData.refinedDescription;
+            }
+          } catch (aiErr) {
+            // fallback already handled by smart
+          }
+
+          if (!senderOrRecipient || senderOrRecipient === 'Bank / Mutasi') {
+            senderOrRecipient = isCredit ? 'Hamba Allah / Donatur' : 'Penerima / Vendor';
+          }
+          if (!category) {
+            category = isCredit ? 'Infaq Shadaqah Harian' : 'Operasional Umum';
+          }
+
+          const unit: UnitType = targetUnitFilter === 'auto' ? 'masjid' : targetUnitFilter;
+          const amount = isCredit ? credit : debit;
+          const type: TransactionType = isCredit ? 'in' : 'out';
+
+          return { date, description, amount, type, senderOrRecipient, unit, category, rawCells: Array.isArray(row) ? row : [] };
+        });
+
+        const resolvedRows = await Promise.all(rowPromises);
+        const rows: ParsedStatementRow[] = resolvedRows.filter((r): r is ParsedStatementRow => r !== null);
+
         if (rows.length === 0) {
-          setErrorMsg('Tidak ditemukan data transaksi pemasukan yang valid dalam file Excel tersebut.');
+          setErrorMsg('Tidak ditemukan transaksi valid. Pastikan kolom "Transaction Date", "Description", "Debit", dan "Credit" terisi dengan benar.');
         } else {
           setParsedRows(rows);
         }
@@ -86,7 +280,7 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
         setErrorMsg('Gagal membaca file Excel. Pastikan format sesuai template.');
       }
     };
-    reader.readAsBinaryString(file);
+    reader.readAsArrayBuffer(file);
   };
 
   const handleConfirmImport = () => {
@@ -97,12 +291,12 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
     const newTransactions: Transaction[] = finalRows.map((r, idx) => ({
       id: `TRX-RK-${Date.now()}-${idx}`,
       unit: r.unit,
-      type: 'in',
+      type: r.type,
       date: r.date.length === 10 ? r.date : new Date().toISOString().split('T')[0],
       amount: r.amount,
       category: r.category,
       description: r.description,
-      donorOrRecipient: r.sender,
+      donorOrRecipient: r.senderOrRecipient,
       paymentMethod: 'Transfer Bank',
       receiptNumber: `REC-RK-${Math.floor(1000 + Math.random() * 9000)}`
     }));
@@ -115,15 +309,15 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-100 dark:border-slate-800 animate-in fade-in zoom-in duration-200">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border border-slate-100 dark:border-slate-800 animate-in fade-in zoom-in duration-200">
         <div className="bg-emerald-900 text-white px-6 py-5 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500 text-emerald-950 flex items-center justify-center font-bold">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold font-serif text-lg">Import Rekening Koran (Mutasi Kas Masuk)</h3>
-              <p className="text-xs text-emerald-200">Unggah file Excel mutasi rekening bank dengan pilihan lembaga tujuan</p>
+              <h3 className="font-bold font-serif text-lg">Import Rekening Koran (Transaction Date & Description)</h3>
+              <p className="text-xs text-emerald-200">Format: Transaction Date, Description, Debit (Keluar), Credit (Masuk)</p>
             </div>
           </div>
           <button
@@ -158,7 +352,7 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
             <div className="bg-slate-50 dark:bg-slate-800/50 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-3">
               <div>
                 <h4 className="font-bold text-slate-800 dark:text-white text-sm">1. Unduh Template Excel</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Gunakan format template resmi agar data mutasi terbaca dengan akurat oleh sistem.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Kolom <strong>Transaction Date</strong>, <strong>Description</strong>, <strong>Debit</strong>, & <strong>Credit</strong>.</p>
               </div>
               <button
                 onClick={downloadTemplate}
@@ -199,37 +393,49 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
           {parsedRows.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="font-bold text-slate-800 dark:text-white text-sm">Pratinjau Data Masuk ({parsedRows.length} Transaksi)</h4>
+                <h4 className="font-bold text-slate-800 dark:text-white text-sm">Pratinjau Data Impor ({parsedRows.length} Transaksi)</h4>
                 <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full">Siap Diimpor</span>
               </div>
               <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-2xl">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 uppercase font-semibold">
-                      <th className="py-3 px-3">Tanggal</th>
-                      <th className="py-3 px-3">Unit / Lembaga</th>
-                      <th className="py-3 px-3">Uraian Mutasi</th>
-                      <th className="py-3 px-3">Sumber / Pengirim</th>
-                      <th className="py-3 px-3 text-right">Nominal</th>
+                      {fileHeaders.length > 0 ? (
+                        fileHeaders.map((h, i) => (
+                          <th key={i} className="py-3 px-3">{h}</th>
+                        ))
+                      ) : (
+                        <>
+                          <th className="py-3 px-3">Tanggal</th>
+                          <th className="py-3 px-3">Uraian / Keterangan</th>
+                          <th className="py-3 px-3">Debit</th>
+                          <th className="py-3 px-3">Kredit</th>
+                        </>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {parsedRows.map((r, idx) => {
-                      const effectiveUnit = targetUnitFilter === 'auto' ? r.unit : targetUnitFilter;
-                      const unitInfo = UNITS_DATA.find(u => u.id === effectiveUnit);
                       return (
                         <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td className="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-300">{r.date}</td>
-                          <td className="py-2.5 px-3">
-                            <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${unitInfo?.badgeColor}`}>
-                              {unitInfo?.shortName}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">{r.description}</td>
-                          <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">{r.sender}</td>
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                            {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(r.amount)}
-                          </td>
+                          {fileHeaders.length > 0 ? (
+                            fileHeaders.map((_, hIdx) => {
+                              const cellVal = r.rawCells?.[hIdx];
+                              const displayVal = cellVal !== undefined && cellVal !== null ? String(cellVal) : '-';
+                              return (
+                                <td key={hIdx} className="py-2.5 px-3 text-slate-700 dark:text-slate-300">
+                                  {displayVal}
+                                </td>
+                              );
+                            })
+                          ) : (
+                            <>
+                              <td className="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-300">{r.date}</td>
+                              <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">{r.description}</td>
+                              <td className="py-2.5 px-3 text-right font-mono">{r.type === 'out' ? new Intl.NumberFormat('id-ID').format(r.amount) : '-'}</td>
+                              <td className="py-2.5 px-3 text-right font-mono">{r.type === 'in' ? new Intl.NumberFormat('id-ID').format(r.amount) : '-'}</td>
+                            </>
+                          )}
                         </tr>
                       );
                     })}
