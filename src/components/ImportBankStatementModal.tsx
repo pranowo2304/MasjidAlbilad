@@ -73,6 +73,7 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
         let descIdx = -1;
         let debitIdx = -1;
         let creditIdx = -1;
+        let senderIdx = -1;
 
         // First inspect header row if present
         const rawHeaders = (data[0] || []).map((h: any) => String(h || '').trim());
@@ -82,6 +83,7 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
         descIdx = headers.findIndex((h: string) => h.includes('desc') || h.includes('uraian') || h.includes('keterangan') || h.includes('ket') || h.includes('memo') || h.includes('remark') || h.includes('berita'));
         debitIdx = headers.findIndex((h: string) => h === 'debit' || h.includes('debit') || h.includes('keluar') || h.includes('withdrawal') || h.includes('db'));
         creditIdx = headers.findIndex((h: string) => h === 'credit' || h.includes('credit') || h.includes('kredit') || h.includes('masuk') || h.includes('deposit') || h.includes('cr'));
+        senderIdx = headers.findIndex((h: string) => h.includes('sender') || h.includes('recipient') || h.includes('pengirim') || h.includes('penerima') || h.includes('nama') || h.includes('donatur') || h.includes('pihak') || h.includes('dari') || h.includes('kepada'));
 
         // If any column is not found from headers, inspect sample data rows
         const sampleRows = data.slice(1, Math.min(10, data.length));
@@ -90,7 +92,6 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
         for (let col = 0; col < numCols; col++) {
           let dateCount = 0;
           let textCount = 0;
-          let numCount = 0;
 
           for (const row of sampleRows) {
             const val = row[col];
@@ -98,15 +99,12 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
 
             if (typeof val === 'number') {
               if (val > 25000 && val < 60000) dateCount++; // Excel serial date
-              else if (val > 0) numCount++;
             } else {
               const str = String(val).trim();
               if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(str) || /^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(str)) {
                 dateCount++;
-              } else if (str.length > 5 && isNaN(Number(str))) {
+              } else if (str.length > 3 && isNaN(Number(str))) {
                 textCount++;
-              } else if (!isNaN(Number(str.replace(/[,.]/g, '')))) {
-                numCount++;
               }
             }
           }
@@ -118,7 +116,7 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
         // For debit and credit, if not found, pick the first two numeric columns after description/date
         const numericCols: number[] = [];
         for (let col = 0; col < numCols; col++) {
-          if (col === dateIdx || col === descIdx) continue;
+          if (col === dateIdx || col === descIdx || col === senderIdx) continue;
           let validNum = 0;
           for (const row of sampleRows) {
             const n = Number(String(row[col] ?? '').replace(/[^0-9.-]+/g, ''));
@@ -136,7 +134,6 @@ export const ImportBankStatementModal: React.FC<ImportBankStatementModalProps> =
         if (descIdx === -1) descIdx = 1;
         if (debitIdx === -1) debitIdx = 2;
         if (creditIdx === -1) creditIdx = 3;
-        const senderIdx = -1;
         const catIdx = -1;
 
         // Smart parser helper function as local fallback
