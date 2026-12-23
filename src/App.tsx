@@ -96,15 +96,7 @@ export default function App() {
       if (isMounted) setIsLoading(false);
     }, 3500);
 
-    checkFirestoreConnection().then(async (connected) => {
-      if (!connected) {
-        if (isMounted) {
-          clearTimeout(timer);
-          setIsLoading(false);
-        }
-        return;
-      }
-
+    (async () => {
       try {
         // 1. Settings
         const cloudSettings = await fetchDocument<FoundationSettings>('settings', 'main');
@@ -213,7 +205,8 @@ export default function App() {
           setIsLoading(false);
         }
       }
-    });
+    })();
+
 
     return () => {
       isMounted = false;
