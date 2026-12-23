@@ -15,7 +15,8 @@ import {
   ShieldAlert,
   Settings,
   Sparkles,
-  Globe
+  Globe,
+  BarChart3
 } from 'lucide-react';
 import { UnitType, AppNotification, UserRole } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -62,6 +63,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'transactions', label: 'Transaksi Kas', icon: Receipt },
+    { id: 'analytics', label: 'Analisa Data', icon: BarChart3 },
     { id: 'ziswaf', label: 'ZISWAF & Wakaf', icon: HeartHandshake },
     { id: 'events', label: 'Event Donasi', icon: Sparkles },
     { id: 'units', label: 'Unit Lembaga', icon: Building2 },

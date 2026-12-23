@@ -14,6 +14,7 @@ import { SettingsView } from './components/SettingsView';
 import { TransactionFormView } from './components/TransactionFormView';
 import { ReceiptModal } from './components/ReceiptModal';
 import { PublicPortalView } from './components/PublicPortalView';
+import { AnalyticsView } from './components/AnalyticsView';
 import { fetchCollection, fetchDocument, saveDocument, deleteDocument, checkFirestoreConnection } from './services/firestoreService';
 
 export default function App() {
@@ -501,6 +502,14 @@ export default function App() {
             }}
             initialData={editingTransaction}
             donationEvents={donationEvents}
+          />
+        )}
+
+        {activeTab === 'analytics' && (
+          <AnalyticsView
+            transactions={transactions}
+            budgets={budgets}
+            selectedUnitFilter={selectedUnitFilter}
           />
         )}
 
